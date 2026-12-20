@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5c4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="سجل البطاقات">
+<meta name="format-detection" content="telephone=no">
+<title>سجل البطاقات</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --bg:#f4f6f5; --card:#ffffff; --ink:#12211c; --ink2:#5b6b66; --line:#dfe5e2;
+    --brand:#0e5c4a; --brand2:#12795f; --brand-soft:#e7f2ee;
+    --danger:#b42318; --danger-soft:#fdecea; --warn:#8a5300; --warn-soft:#fff6e5;
+    --radius:16px; --shadow:0 1px 2px rgba(16,32,28,.06), 0 6px 18px rgba(16,32,28,.06);
+    --font:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--font);
+    font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{font-family:inherit;font-size:inherit;color:inherit}
+  input,textarea,select{font-family:inherit;font-size:16px;color:inherit}
+  .num{unicode-bidi:isolate;direction:ltr;display:inline-block}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding-top:env(safe-area-inset-top)}
+  .topbar-in{display:flex;align-items:center;gap:10px;padding:14px 16px;max-width:760px;margin:0 auto}
+  .topbar h1{font-size:19px;font-weight:700;margin:0;flex:1;letter-spacing:.2px}
+  .count{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:800;white-space:nowrap}
+  .serial{font-size:12px;font-weight:700;color:var(--brand);margin-bottom:2px}
+  .serial.detail{font-size:14px;margin:0 0 10px}
+  .tile .editbtn{margin-top:8px;width:100%;font-size:13px;padding:9px 8px}
+  .editwrap{position:fixed;inset:0;z-index:400;background:#0c1a16;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+  .editwrap[hidden]{display:none}
+  .edithead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 6px}
+  .edithead span{font-size:15px;font-weight:800}
+  .edithead .btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;font-size:14px;padding:9px 14px;flex:0 0 auto}
+  .editstage{flex:1;position:relative;margin:6px 12px;overflow:hidden;touch-action:none}
+  .editstage canvas{position:absolute;border-radius:8px}
+  .crop{position:absolute;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);touch-action:none;cursor:move}
+  .crop .h{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+  .crop .h.tl{left:0;top:0}.crop .h.tr{left:100%;top:0}.crop .h.bl{left:0;top:100%}.crop .h.br{left:100%;top:100%}
+  .editctrls{padding:8px 16px 0;display:grid;gap:6px}
+  .editctrls .sl{display:flex;align-items:center;gap:10px;font-size:13px;color:#cfe3db}
+  .editctrls .sl span{width:52px;flex:0 0 auto}
+  .editctrls input[type=range]{flex:1;accent-color:#25c39a;height:26px}
+  .editbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px calc(14px + env(safe-area-inset-bottom))}
+  .editbtns .btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;font-size:14px;padding:13px 8px}
+  .editbtns .btn-primary{background:#12795f;border-color:#12795f;color:#fff}
+
+  main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
+  .view{display:block}
+  [hidden]{display:none !important}
+
+  /* ---------- search + toolbar ---------- */
+  .searchwrap{position:relative;margin-bottom:10px}
+  .searchwrap input{
+    width:100%;padding:13px 44px 13px 14px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card);outline:none;box-shadow:var(--shadow);
+  }
+  .searchwrap input:focus{border-color:var(--brand2);box-shadow:0 0 0 3px var(--brand-soft)}
+  .searchwrap .mag{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--ink2);pointer-events:none;font-size:16px}
+  .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .btn{
+    border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;
+    cursor:pointer;font-weight:600;font-size:14px;flex:1;box-shadow:var(--shadow)
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.5}
+  .btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn-ghost{color:var(--brand)}
+  .btn-danger{background:var(--danger-soft);border-color:#f3c9c5;color:var(--danger)}
+
+  /* ---------- list ---------- */
+  .list{display:flex;flex-direction:column;gap:10px}
+  .card{
+    display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:12px;align-items:center;
+    width:100%;text-align:right;background:var(--card);
+    border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);cursor:pointer
+  }
+  .card:active{background:#fafcfb}
+  .thumb{
+    width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--brand-soft);
+    display:block;border:1px solid var(--line);overflow:hidden
+  }
+  .thumb.empty{display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:22px}
+  .cardbody{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .cardname{font-weight:700;font-size:16px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cardmeta{color:var(--ink2);font-size:13px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cardmeta .lbl{opacity:.9}
+  .dot{opacity:.45;margin:0 6px}
+  .empty{text-align:center;color:var(--ink2);padding:40px 18px;line-height:1.7}
+  .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+
+  /* ---------- fab ---------- */
+  .fabwrap{position:fixed;inset-inline:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));pointer-events:none;
+    background:linear-gradient(to top,var(--bg) 55%,rgba(244,246,245,0));z-index:15}
+  .fab{
+    pointer-events:auto;display:block;width:100%;max-width:732px;margin:0 auto;border:0;border-radius:16px;
+    background:var(--brand);color:#fff;font-weight:700;font-size:17px;padding:16px;box-shadow:0 8px 24px rgba(14,92,74,.28);cursor:pointer
+  }
+  .fab:active{background:var(--brand2)}
+
+  /* ---------- banner / toast ---------- */
+  .banner{background:var(--warn-soft);color:var(--warn);border:1px solid #f0d9a8;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .banner.err{background:var(--danger-soft);color:var(--danger);border-color:#f3c9c5}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow);font-size:14px}
+  .panel .prow{display:flex;gap:8px;margin-top:10px}
+  .panel b{color:var(--brand)}
+  .toast{
+    position:fixed;inset-inline:14px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:60;
+    background:#12211c;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;max-width:732px;margin:0 auto;
+    box-shadow:0 10px 30px rgba(0,0,0,.25)
+  }
+
+  /* ---------- form ---------- */
+  .formhead{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .formhead h2{font-size:18px;margin:0;flex:1}
+  fieldset{border:0;padding:0;margin:0 0 16px}
+  .group{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:14px}
+  .group > legend, .grouplabel{font-size:13px;font-weight:700;color:var(--brand);margin-bottom:10px;display:block;letter-spacing:.2px}
+  .field{margin-bottom:12px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+  .field input,.field textarea{
+    width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none
+  }
+  .field input:focus,.field textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px var(--brand-soft)}
+  .field textarea{min-height:80px;resize:vertical}
+  .field .hint{font-size:12px;color:var(--ink2);margin-top:4px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .req{color:var(--danger)}
+
+  /* ---------- image tiles ---------- */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{background:#fff;border:1px dashed #c6d2cd;border-radius:14px;padding:8px;text-align:center}
+  .tile.filled{border-style:solid;border-color:var(--brand2)}
+  .tile .tlabel{font-size:13px;font-weight:700;margin-bottom:6px}
+  .tile .shot{width:100%;aspect-ratio:1.6/1;border-radius:10px;background:var(--brand-soft);object-fit:cover;display:block;margin-bottom:8px}
+  .tile .ph{width:100%;aspect-ratio:1.6/1;border-radius:10px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:12px;margin-bottom:8px;text-align:center;padding:6px}
+  .tile .row{display:flex;gap:6px}
+  .tile .row .btn{font-size:13px;padding:8px 6px}
+  .sr{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+  /* ---------- detail ---------- */
+  .detail-actions{display:flex;gap:8px;margin-top:14px}
+  .dl{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px 14px;box-shadow:var(--shadow)}
+  .dl .row{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .dl .row:last-child{border-bottom:0}
+  .dl .k{color:var(--ink2);font-size:13px;min-width:104px;flex:none;padding-top:2px}
+  .dl .v{flex:1;white-space:pre-wrap;word-break:break-word}
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .shotcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow)}
+  .shotcard div{font-size:12px;color:var(--ink2);margin-bottom:6px}
+  .shotcard img{width:100%;border-radius:10px;display:block;background:var(--brand-soft);cursor:zoom-in}
+  .shotcard .none{font-size:13px;color:var(--ink2);padding:18px 0;text-align:center}
+
+  /* ---------- lightbox ---------- */
+  .lightbox{position:fixed;inset:0;background:rgba(8,14,12,.94);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;flex-direction:column;gap:14px}
+  .lightbox img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
+  .lightbox button{background:#fff;color:#12211c;border:0;border-radius:12px;padding:12px 22px;font-weight:700;cursor:pointer}
+
+  @media (min-width:700px){
+    .two{grid-template-columns:1fr 1fr}
+    .list{display:grid;grid-template-columns:1fr 1fr}
+  }
+  /* ---------- cloud: setup / auth / pin ---------- */
+  .cloudscreen{position:fixed;inset:0;z-index:200;background:var(--bg);overflow:auto;padding:18px 14px calc(24px + env(safe-area-inset-bottom))}
+  .cloudscreen .inner{max-width:520px;margin:0 auto}
+  .cloudscreen h2{font-size:20px;margin:6px 0 4px}
+  .cloudscreen p.hint{margin:0 0 14px}
+  .cloudscreen .group{margin-top:12px}
+  .cloudscreen .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .cloudscreen .err{color:var(--danger);font-size:13px;margin-top:8px}
+  .cloudscreen code{direction:ltr;unicode-bidi:isolate;font-size:12px;background:#eef2f1;border-radius:6px;padding:1px 5px}
+  .pinwrap{position:fixed;inset:0;z-index:300;background:rgba(8,14,12,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+  .pincard{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .pincard h3{margin:0 0 6px;font-size:17px}
+  .pincard p{margin:0 0 12px;color:var(--ink2);font-size:13px}
+  .pincard input{width:100%;text-align:center;letter-spacing:.35em;font-size:20px;padding:12px;border:1px solid var(--line);border-radius:12px}
+  .pincard .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .dupnote{margin-top:8px;background:#fff6e5;border:1px solid #f0d9a8;color:#7a4a00;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6}
+  .dupnote b{color:#5a3700}
+  .dupnote .peek{background:#fff;border:1px solid #e6cfa2;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:700;color:#7a4a00;margin-top:8px;cursor:pointer}
+  .photorow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 14px}
+  .photorow button{font-size:14px;padding:13px 8px}
+  .peekwrap{position:fixed;inset:0;z-index:320;background:rgba(8,14,12,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}
+  .peekcard{background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:86vh;overflow:auto}
+  .peekcard h3{margin:0 0 4px;font-size:17px}
+  .peekcard .warn{color:#7a4a00;background:#fff6e5;border:1px solid #f0d9a8;border-radius:12px;padding:8px 10px;font-size:13px;margin:8px 0 12px}
+  .peekcard .dl{border:0;box-shadow:none;padding:0}
+  .peekcard .shots{grid-template-columns:1fr 1fr;margin-top:10px}
+  .syncchip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;white-space:nowrap}
+  .syncchip.warn{background:#8a5300}
+  .syncchip.bad{background:#b42318}
+
+  /* ---- مسح البطاقة (سكانر) ---- */
+  #scanScreen{position:fixed;inset:0;z-index:420;background:#0c1a16;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+  #scanScreen[hidden]{display:none}
+  #scanScreen .scanhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 4px}
+  #scanScreen .scanhead span{font-size:15px;font-weight:800}
+  #scanScreen .scanhead .btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;font-size:14px;padding:9px 14px;flex:0 0 auto}
+  #scanStage{flex:1;position:relative;margin:6px 12px;overflow:hidden;touch-action:none;min-height:160px}
+  #scanCanvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:10px;touch-action:none}
+  #scanLoupe{position:absolute;right:8px;top:8px;width:112px;height:112px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-shadow:0 4px 18px rgba(0,0,0,.5);background:#000}
+  #scanLoupe[hidden]{display:none}
+  #scanHint{padding:0 16px 4px;font-size:12.5px;line-height:1.6;color:rgba(255,255,255,.72)}
+  #scanTools{display:flex;gap:6px;padding:6px 12px 0;flex-wrap:wrap}
+  #scanTools .btn{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;font-size:12.5px;padding:9px 6px;flex:1 1 0;min-width:72px;white-space:nowrap}
+  #scanTools .btn.on{background:#fff;color:#0c1a16;font-weight:800}
+  #scanBtns{display:grid;grid-template-columns:1fr;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom))}
+  #scanBtns .row2b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #scanBtns .btn{font-size:14px;padding:12px 10px}
+  #scanBtns .btn.ghost{background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
+  #scanUse{font-size:16px;font-weight:800;padding:15px 10px}
+  #scanWork{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:rgba(255,255,255,.85);padding:6px 0}
+  #scanWork[hidden]{display:none}
+  #scanWork .dot{width:10px;height:10px;border-radius:50%;background:#7ee2b8;animation:scanpulse 1s infinite}
+  @keyframes scanpulse{0%,100%{opacity:.35}50%{opacity:1}}
+
+  #scanCompare{display:flex;gap:8px;justify-content:center;padding:2px 12px 4px}
+  #scanCompare[hidden]{display:none}
+  #scanCompare > div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:rgba(255,255,255,.7)}
+  #scanCompare canvas{border-radius:6px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+
+  /* ---- كاميرا تلقائية ---- */
+  .camwrap{position:fixed;inset:0;z-index:500;background:#000;display:flex;flex-direction:column;color:#fff;padding-top:env(safe-area-inset-top)}
+  .camhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;background:rgba(0,0,0,.65)}
+  .camstage{position:relative;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .camstage video{width:100%;height:100%;object-fit:cover}
+  .camguide{position:absolute;width:86%;max-width:520px;aspect-ratio:1.586/1;border:2.5px dashed #7ee2b8;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.48);pointer-events:none;transition:border-color .2s}
+  .camguide.ready{border-color:#25c39a;border-style:solid}
+  .camfoot{padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;background:rgba(0,0,0,.78)}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <h1 id="topTitle">سجل البطاقات</h1>
+    <span class="count" id="topCount">0 سجل</span>
+  </div>
+</div>
+
+<main>
+  <!-- ============ LIST ============ -->
+  <section id="view-list" class="view">
+    <div class="searchwrap">
+      <input id="search" type="search" placeholder="ابحث بالاسم، التليفون، العنوان، المصرف..." autocomplete="off" enterkeyhint="search">
+      <span class="mag"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-ghost" id="btnExportXlsx" type="button">تصدير Excel</button>
+      <button class="btn btn-ghost" id="btnExportZip" type="button">صور + شيت (ZIP)</button>
+      <button class="btn btn-ghost" id="btnBackup" type="button">نسخة احتياطية</button>
+      <button class="btn btn-ghost" id="btnRestore" type="button">استيراد نسخة</button>
+      <button class="btn btn-ghost" id="btnSettings" type="button">الإعدادات</button>
+    </div>
+    <input class="sr" id="backupFile" type="file" accept=".json,application/json">
+    <div class="panel" id="importPanel" hidden>
+      <div id="importText"></div>
+      <div class="prow">
+        <button class="btn btn-primary" id="btnImportMerge" type="button">إضافة الجديد</button>
+        <button class="btn btn-danger" id="btnImportReplace" type="button">استبدال الكل</button>
+        <button class="btn" id="btnImportCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="list" id="list"></div>
+    <p class="empty" id="empty" hidden>
+      <b>مفيش سجلات لسه</b>
+      اضغط "إضافة سجل" وسجّل أول شخص: الاسم والتليفون والعنوان، وصوّر البطاقة وش وظهر.
+    </p>
+  </section>
+
+  <!-- ============ FORM ============ -->
+  <section id="view-form" class="view" hidden>
+    <div class="formhead">
+      <h2 id="formTitle">سجل جديد</h2>
+      <button class="btn" id="btnCancel" type="button" style="flex:0 0 auto">رجوع</button>
+    </div>
+
+    <div class="group">
+      <span class="grouplabel">بيانات الشخص</span>
+      <div class="field">
+        <label for="f-name">الاسم بالكامل <span class="req">*</span></label>
+        <input id="f-name" type="text" autocomplete="off" placeholder="اسم صاحب البطاقة">
+        <div class="dupnote" id="dupNote" hidden></div>
+      </div>
+      <div class="field">
+        <label for="f-nid">الرقم القومي</label>
+        <input id="f-nid" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="١٤ رقم">
+      </div>
+      <div class="field">
+        <label for="f-phone">رقم التليفون</label>
+        <input id="f-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+      </div>
+      <div class="field">
+        <label for="f-address">العنوان</label>
+        <textarea id="f-address" rows="2" placeholder="العنوان بالتفصيل"></textarea>
+      </div>
+    </div>
+
+    <div class="group">
+      <span class="grouplabel">صور البطاقة</span>
+      <div class="tiles">
+        <div class="tile" id="tile-front">
+          <div class="tlabel">وجه البطاقة</div>
+          <div id="shot-front-slot"><div class="ph">مفيش صورة</div></div>
+          <div class="row">
+            <button class="btn btn-primary" type="button" data-autocam="front">تلقائي</button>
+            <button class="btn" type="button" data-shoot="front">كاميرا</button>
+            <button class="btn" type="button" data-pick="front">الصور</button>
+          </div>
+          <button class="btn btn-ghost editbtn" type="button" data-edit="front" hidden>تعديل / مسح الصورة</button>
+        </div>
+        <div class="tile" id="tile-back">
+          <div class="tlabel">ظهر البطاقة</div>
+          <div id="shot-back-slot"><div class="ph">مفيش صورة</div></div>
+          <div class="row">
+            <button class="btn btn-primary" type="button" data-autocam="back">تلقائي</button>
+            <button class="btn" type="button" data-shoot="back">كاميرا</button>
+            <button class="btn" type="button" data-pick="back">الصور</button>
+          </div>
+          <button class="btn btn-ghost editbtn" type="button" data-edit="back" hidden>تعديل / مسح الصورة</button>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:8px">الصور بتتحفظ على الموبايل بس، مش بتترفع على أي سيرفر إلا لو فعّلت المزامنة.</div>
+      <input class="sr" id="cam-front" type="file" accept="image/*" capture="environment">
+      <input class="sr" id="cam-back" type="file" accept="image/*" capture="environment">
+      <input class="sr" id="gal-front" type="file" accept="image/*">
+      <input class="sr" id="gal-back" type="file" accept="image/*">
+    </div>
+
+    <div class="group">
+      <span class="grouplabel">المشرف والمصرف</span>
+      <div class="two">
+        <div class="field">
+          <label for="f-sup-name">اسم المشرف</label>
+          <input id="f-sup-name" type="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-bank-name">اسم المصرف</label>
+          <input id="f-bank-name" type="text" autocomplete="off">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <span class="grouplabel">الزيارة</span>
+      <div class="field">
+        <label for="f-date">التاريخ</label>
+        <input id="f-date" type="date">
+      </div>
+      <div class="field">
+        <label for="f-registrar">اسم القائم بالتسجيل</label>
+        <input id="f-registrar" type="text" autocomplete="off" placeholder="اللي بيسجّل البطاقة (اختياري)">
+      </div>
+      <div class="field">
+        <label for="f-reason">سبب الزيارة</label>
+        <textarea id="f-reason" rows="2" placeholder="مثال: تحصيل قسط، متابعة عميل..."></textarea>
+      </div>
+    </div>
+
+    <div class="banner err" id="formError" hidden></div>
+    <button class="btn btn-primary" id="btnSave" type="button" style="width:100%;padding:15px;font-size:16px">حفظ السجل</button>
+  </section>
+
+  <!-- ============ DETAIL ============ -->
+  <section id="view-detail" class="view" hidden>
+    <div class="formhead">
+      <h2 id="detailTitle">السجل</h2>
+      <button class="btn" id="btnBack" type="button" style="flex:0 0 auto">رجوع</button>
+    </div>
+    <div class="dl" id="detailBody"></div>
+    <div class="shots" id="detailShots"></div>
+    <div class="photorow" id="shareBar">
+      <button class="btn btn-primary" id="shareBoth" type="button">مشاركة الصورتين</button>
+      <button class="btn btn-ghost" id="saveBoth" type="button">حفظ الصورتين</button>
+    </div>
+    <div class="detail-actions">
+      <button class="btn btn-ghost" id="btnEdit" type="button">تعديل</button>
+      <button class="btn btn-danger" id="btnDelete" type="button">حذف</button>
+    </div>
+    <div class="banner err" id="deleteConfirm" hidden style="margin-top:12px">
+      <div style="margin-bottom:8px">هتحذف السجل وصوره نهائي من الموبايل. متأكد؟</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-danger" id="btnDeleteYes" type="button">أيوة، احذف</button>
+        <button class="btn" id="btnDeleteNo" type="button">إلغاء</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="fabwrap" id="fabwrap"><button class="fab" id="btnAdd" type="button">+ إضافة سجل</button></div>
+<div class="toast" id="toast" hidden></div>
+
+<div class="editwrap" id="editScreen" hidden>
+  <div class="edithead">
+    <button class="btn" id="edCancel" type="button">رجوع</button>
+    <span id="edTitle">تعديل الصورة</span>
+  </div>
+  <div class="editstage" id="edStage">
+    <canvas id="edCanvas"></canvas>
+    <div class="crop" id="edCrop">
+      <span class="h tl" data-h="tl"></span>
+      <span class="h tr" data-h="tr"></span>
+      <span class="h bl" data-h="bl"></span>
+      <span class="h br" data-h="br"></span>
+    </div>
+  </div>
+  <div class="editctrls">
+    <label class="sl"><span>الإضاءة</span><input type="range" id="edBright" min="-40" max="40" step="5" value="0"></label>
+    <label class="sl"><span>التباين</span><input type="range" id="edContrast" min="-40" max="40" step="5" value="0"></label>
+  </div>
+  <div class="editbtns">
+    <button class="btn" id="edRotate" type="button">تدوير ٩٠°</button>
+    <button class="btn" id="edReset" type="button">إعادة ضبط</button>
+    <button class="btn" id="edRetake" type="button">إعادة تصوير</button>
+    <button class="btn btn-primary" id="edDone" type="button">تمام</button>
+  </div>
+</div>
+
+<div id="scanScreen" hidden>
+  <div class="scanhead">
+    <button class="btn" id="scanCancel" type="button">إلغاء</button>
+    <span id="scanTitle">مسح البطاقة</span>
+    <button class="btn" id="scanRetake" type="button">إعادة تصوير</button>
+  </div>
+  <div id="scanStage">
+    <canvas id="scanCanvas"></canvas>
+    <canvas id="scanLoupe" hidden></canvas>
+  </div>
+  <div id="scanHint">البرنامج ظبط البطاقة لوحده.</div>
+  <div id="scanCompare">
+    <div><span>قبل</span><canvas id="scanBefore"></canvas></div>
+    <div><span>بعد</span><canvas id="scanAfter"></canvas></div>
+  </div>
+  <div id="scanTools">
+    <button class="btn" id="scanAuto" type="button">كشف تلقائي</button>
+    <button class="btn" id="scanRotate" type="button">تدوير ٩٠°</button>
+    <button class="btn" data-enh="color" type="button">ملوّن</button>
+    <button class="btn" data-enh="contrast" type="button">تباين أعلى</button>
+    <button class="btn" data-enh="bw" type="button">أبيض وأسود</button>
+  </div>
+  <div id="scanBtns">
+    <button class="btn btn-primary" id="scanUse" type="button">تمام، استخدمها</button>
+    <div class="row2b">
+      <button class="btn ghost" id="scanRaw" type="button">بدون تعديل</button>
+      <button class="btn ghost" id="scanEdit" type="button">عدّل الزوايا</button>
+    </div>
+  </div>
+  <div id="scanWork" hidden><span class="dot"></span><span>بنجهّز الصورة...</span></div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lightboxImg" alt="صورة البطاقة بالحجم الكامل">
+  <button id="lightboxClose" type="button">إغلاق</button>
+</div>
+
+<script>
+"use strict";
+
+const DB_NAME = "id-registry";
+const DB_VER = 1;
+const STORE = "records";
+
+const $ = (id) => document.getElementById(id);
+const state = {
+  db: null, records: [], query: "", view: "list",
+  editingId: null, draft: { front: null, back: null },
+  currentId: null, pendingImport: null, urls: [], storageOk: true
+};
+
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+    { "&":"&", "<":"<", ">":">", '"':""", "'":"'" }[c]
+  ));
+}
+function digitsOnly(v){
+  return String(v == null ? "" : v)
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/\D+/g, "");
+}
+function todayISO(){
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function fmtDate(iso){
+  if (!iso) return "—";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? (m[3] + "/" + m[2] + "/" + m[1]) : iso;
+}
+function toast(msg, ms){
+  const t = $("toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.hidden = true; }, ms || 3200);
+}
+function newId(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function revokeUrls(){
+  state.urls.forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) {} });
+  state.urls = [];
+}
+function urlFor(blob){
+  const u = URL.createObjectURL(blob);
+  state.urls.push(u);
+  return u;
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; a.rel = "noopener";
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 30000);
+}
+
+/* ---------------- storage ---------------- */
+function openDB(){
+  return new Promise((resolve, reject) => {
+    let req;
+    try {
+      if (!window.indexedDB) throw new Error("no-indexeddb");
+      req = indexedDB.open(DB_NAME, DB_VER);
+    } catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const s = db.createObjectStore(STORE, { keyPath: "id" });
+        s.createIndex("createdAt", "createdAt");
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("idb-open-failed"));
+    req
