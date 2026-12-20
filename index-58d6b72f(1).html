@@ -1,0 +1,3504 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e5c4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="سجل البطاقات">
+<meta name="format-detection" content="telephone=no">
+<title>سجل البطاقات</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --bg:#f4f6f5; --card:#ffffff; --ink:#12211c; --ink2:#5b6b66; --line:#dfe5e2;
+    --brand:#0e5c4a; --brand2:#12795f; --brand-soft:#e7f2ee;
+    --danger:#b42318; --danger-soft:#fdecea; --warn:#8a5300; --warn-soft:#fff6e5;
+    --radius:16px; --shadow:0 1px 2px rgba(16,32,28,.06), 0 6px 18px rgba(16,32,28,.06);
+    --font:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Sans Arabic",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--font);
+    font-size:16px; line-height:1.5; -webkit-text-size-adjust:100%;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{font-family:inherit;font-size:inherit;color:inherit}
+  input,textarea,select{font-family:inherit;font-size:16px;color:inherit}
+  .num{unicode-bidi:isolate;direction:ltr;display:inline-block}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;padding-top:env(safe-area-inset-top)}
+  .topbar-in{display:flex;align-items:center;gap:10px;padding:14px 16px;max-width:760px;margin:0 auto}
+  .topbar h1{font-size:19px;font-weight:700;margin:0;flex:1;letter-spacing:.2px}
+  .count{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:800;white-space:nowrap}
+  .serial{font-size:12px;font-weight:700;color:var(--brand);margin-bottom:2px}
+  .serial.detail{font-size:14px;margin:0 0 10px}
+  .tile .editbtn{margin-top:8px;width:100%;font-size:13px;padding:9px 8px}
+  .editwrap{position:fixed;inset:0;z-index:400;background:#0c1a16;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+  .editwrap[hidden]{display:none}
+  .edithead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 6px}
+  .edithead span{font-size:15px;font-weight:800}
+  .edithead .btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;font-size:14px;padding:9px 14px;flex:0 0 auto}
+  .editstage{flex:1;position:relative;margin:6px 12px;overflow:hidden;touch-action:none}
+  .editstage canvas{position:absolute;border-radius:8px}
+  .crop{position:absolute;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);touch-action:none;cursor:move}
+  .crop .h{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+  .crop .h.tl{left:0;top:0}.crop .h.tr{left:100%;top:0}.crop .h.bl{left:0;top:100%}.crop .h.br{left:100%;top:100%}
+  .editctrls{padding:8px 16px 0;display:grid;gap:6px}
+  .editctrls .sl{display:flex;align-items:center;gap:10px;font-size:13px;color:#cfe3db}
+  .editctrls .sl span{width:52px;flex:0 0 auto}
+  .editctrls input[type=range]{flex:1;accent-color:#25c39a;height:26px}
+  .editbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px calc(14px + env(safe-area-inset-bottom))}
+  .editbtns .btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;font-size:14px;padding:13px 8px}
+  .editbtns .btn-primary{background:#12795f;border-color:#12795f;color:#fff}
+  .iconbtn{background:transparent;border:0;color:#fff;padding:8px;border-radius:10px;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+  .iconbtn:active{background:rgba(255,255,255,.14)}
+
+  main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
+  .view{display:block}
+  [hidden]{display:none !important}
+
+  /* ---------- search + toolbar ---------- */
+  .searchwrap{position:relative;margin-bottom:10px}
+  .searchwrap input{
+    width:100%;padding:13px 44px 13px 14px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card);outline:none;box-shadow:var(--shadow);
+  }
+  .searchwrap input:focus{border-color:var(--brand2);box-shadow:0 0 0 3px var(--brand-soft)}
+  .searchwrap .mag{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);color:var(--ink2);pointer-events:none;font-size:16px}
+  .toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .btn{
+    border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;
+    cursor:pointer;font-weight:600;font-size:14px;flex:1;box-shadow:var(--shadow)
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.5}
+  .btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn-ghost{color:var(--brand)}
+  .btn-danger{background:var(--danger-soft);border-color:#f3c9c5;color:var(--danger)}
+
+  /* ---------- list ---------- */
+  .list{display:flex;flex-direction:column;gap:10px}
+  .card{
+    display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:12px;align-items:center;
+    width:100%;text-align:right;background:var(--card);
+    border:1px solid var(--line);border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);cursor:pointer
+  }
+  .card:active{background:#fafcfb}
+  .thumb{
+    width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--brand-soft);
+    display:block;border:1px solid var(--line);overflow:hidden
+  }
+  .thumb.empty{display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:22px}
+  .cardbody{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .cardname{font-weight:700;font-size:16px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cardmeta{color:var(--ink2);font-size:13px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cardmeta .lbl{opacity:.9}
+  .dot{opacity:.45;margin:0 6px}
+  .empty{text-align:center;color:var(--ink2);padding:40px 18px;line-height:1.7}
+  .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+
+  /* ---------- fab ---------- */
+  .fabwrap{position:fixed;inset-inline:0;bottom:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));pointer-events:none;
+    background:linear-gradient(to top,var(--bg) 55%,rgba(244,246,245,0));z-index:15}
+  .fab{
+    pointer-events:auto;display:block;width:100%;max-width:732px;margin:0 auto;border:0;border-radius:16px;
+    background:var(--brand);color:#fff;font-weight:700;font-size:17px;padding:16px;box-shadow:0 8px 24px rgba(14,92,74,.28);cursor:pointer
+  }
+  .fab:active{background:var(--brand2)}
+
+  /* ---------- banner / toast ---------- */
+  .banner{background:var(--warn-soft);color:var(--warn);border:1px solid #f0d9a8;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+  .banner.err{background:var(--danger-soft);color:var(--danger);border-color:#f3c9c5}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow);font-size:14px}
+  .panel .prow{display:flex;gap:8px;margin-top:10px}
+  .panel b{color:var(--brand)}
+  .toast{
+    position:fixed;inset-inline:14px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:60;
+    background:#12211c;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;max-width:732px;margin:0 auto;
+    box-shadow:0 10px 30px rgba(0,0,0,.25)
+  }
+
+  /* ---------- form ---------- */
+  .formhead{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .formhead h2{font-size:18px;margin:0;flex:1}
+  fieldset{border:0;padding:0;margin:0 0 16px}
+  .group{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:14px}
+  .group > legend, .grouplabel{font-size:13px;font-weight:700;color:var(--brand);margin-bottom:10px;display:block;letter-spacing:.2px}
+  .field{margin-bottom:12px}
+  .field:last-child{margin-bottom:0}
+  .field label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:5px}
+  .field input,.field textarea{
+    width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none
+  }
+  .field input:focus,.field textarea:focus{border-color:var(--brand2);box-shadow:0 0 0 3px var(--brand-soft)}
+  .field textarea{min-height:80px;resize:vertical}
+  .field .hint{font-size:12px;color:var(--ink2);margin-top:4px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .req{color:var(--danger)}
+
+  /* ---------- image tiles ---------- */
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{background:#fff;border:1px dashed #c6d2cd;border-radius:14px;padding:8px;text-align:center}
+  .tile.filled{border-style:solid;border-color:var(--brand2)}
+  .tile .tlabel{font-size:13px;font-weight:700;margin-bottom:6px}
+  .tile .shot{width:100%;aspect-ratio:1.6/1;border-radius:10px;background:var(--brand-soft);object-fit:cover;display:block;margin-bottom:8px}
+  .tile .ph{width:100%;aspect-ratio:1.6/1;border-radius:10px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;color:var(--brand);font-size:12px;margin-bottom:8px;text-align:center;padding:6px}
+  .tile .row{display:flex;gap:6px}
+  .tile .row .btn{font-size:13px;padding:8px 6px}
+  .sr{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+  /* ---------- detail ---------- */
+  .detail-actions{display:flex;gap:8px;margin-top:14px}
+  .dl{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px 14px;box-shadow:var(--shadow)}
+  .dl .row{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .dl .row:last-child{border-bottom:0}
+  .dl .k{color:var(--ink2);font-size:13px;min-width:104px;flex:none;padding-top:2px}
+  .dl .v{flex:1;white-space:pre-wrap;word-break:break-word}
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .shotcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--shadow)}
+  .shotcard div{font-size:12px;color:var(--ink2);margin-bottom:6px}
+  .shotcard img{width:100%;border-radius:10px;display:block;background:var(--brand-soft);cursor:zoom-in}
+  .shotcard .none{font-size:13px;color:var(--ink2);padding:18px 0;text-align:center}
+
+  /* ---------- lightbox ---------- */
+  .lightbox{position:fixed;inset:0;background:rgba(8,14,12,.94);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;flex-direction:column;gap:14px}
+  .lightbox img{max-width:100%;max-height:80vh;border-radius:8px;background:#fff}
+  .lightbox button{background:#fff;color:#12211c;border:0;border-radius:12px;padding:12px 22px;font-weight:700;cursor:pointer}
+
+  @media (min-width:700px){
+    .two{grid-template-columns:1fr 1fr}
+    .list{display:grid;grid-template-columns:1fr 1fr}
+  }
+  /* ---------- cloud: setup / auth / pin ---------- */
+  .cloudscreen{position:fixed;inset:0;z-index:200;background:var(--bg);overflow:auto;padding:18px 14px calc(24px + env(safe-area-inset-bottom))}
+  .cloudscreen .inner{max-width:520px;margin:0 auto}
+  .cloudscreen h2{font-size:20px;margin:6px 0 4px}
+  .cloudscreen p.hint{margin:0 0 14px}
+  .cloudscreen .group{margin-top:12px}
+  .cloudscreen .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .cloudscreen .err{color:var(--danger);font-size:13px;margin-top:8px}
+  .cloudscreen .ok{color:var(--brand);font-size:13px;margin-top:8px}
+  .cloudscreen code{direction:ltr;unicode-bidi:isolate;font-size:12px;background:#eef2f1;border-radius:6px;padding:1px 5px}
+  .pinwrap{position:fixed;inset:0;z-index:300;background:rgba(8,14,12,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+  .pincard{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .pincard h3{margin:0 0 6px;font-size:17px}
+  .pincard p{margin:0 0 12px;color:var(--ink2);font-size:13px}
+  .pincard input{width:100%;text-align:center;letter-spacing:.35em;font-size:20px;padding:12px;border:1px solid var(--line);border-radius:12px}
+  .pincard .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .dupnote{margin-top:8px;background:#fff6e5;border:1px solid #f0d9a8;color:#7a4a00;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6}
+  .dupnote b{color:#5a3700}
+  .dupnote .peek{background:#fff;border:1px solid #e6cfa2;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:700;color:#7a4a00;margin-top:8px;cursor:pointer}
+  .photorow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 14px}
+  .photorow button{font-size:14px;padding:13px 8px}
+  .peekwrap{position:fixed;inset:0;z-index:320;background:rgba(8,14,12,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}
+  .peekcard{background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:560px;max-height:86vh;overflow:auto}
+  .peekcard h3{margin:0 0 4px;font-size:17px}
+  .peekcard .warn{color:#7a4a00;background:#fff6e5;border:1px solid #f0d9a8;border-radius:12px;padding:8px 10px;font-size:13px;margin:8px 0 12px}
+  .peekcard .dl{border:0;box-shadow:none;padding:0}
+  .peekcard .shots{grid-template-columns:1fr 1fr;margin-top:10px}
+  .syncchip{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;white-space:normal;max-width:44vw;text-align:center;line-height:1.3}
+  .syncchip.warn{background:#8a5300}
+  .syncchip.bad{background:#b42318}
+
+
+  /* ---- كاميرا داخل البرنامج + إطار البطاقة ---- */
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-in">
+    <h1 id="topTitle">سجل البطاقات</h1>
+    <span class="count" id="topCount">0 سجل</span>
+  </div>
+</div>
+
+<main>
+  <!-- ============ LIST ============ -->
+  <section id="view-list" class="view">
+    <div class="searchwrap">
+      <input id="search" type="search" placeholder="ابحث بالاسم، التليفون، العنوان، المصرف..." autocomplete="off" enterkeyhint="search">
+      <span class="mag"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-ghost" id="btnExportXlsx" type="button">تصدير Excel</button>
+      <button class="btn btn-ghost" id="btnExportZip" type="button">صور + شيت (ZIP)</button>
+      <button class="btn btn-ghost" id="btnBackup" type="button">نسخة احتياطية</button>
+      <button class="btn btn-ghost" id="btnRestore" type="button">استيراد نسخة</button>
+      <button class="btn btn-ghost" id="btnSettings" type="button">الإعدادات</button>
+    </div>
+    <input class="sr" id="backupFile" type="file" accept=".json,application/json">
+    <div class="panel" id="importPanel" hidden>
+      <div id="importText"></div>
+      <div class="prow">
+        <button class="btn btn-primary" id="btnImportMerge" type="button">إضافة الجديد</button>
+        <button class="btn btn-danger" id="btnImportReplace" type="button">استبدال الكل</button>
+        <button class="btn" id="btnImportCancel" type="button">إلغاء</button>
+      </div>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="list" id="list"></div>
+    <p class="empty" id="empty" hidden>
+      <b>مفيش سجلات لسه</b>
+      اضغط "إضافة سجل" وسجّل أول شخص: الاسم والتليفون والعنوان، وصوّر البطاقة وش وظهر.
+    </p>
+  </section>
+
+  <!-- ============ FORM ============ -->
+  <section id="view-form" class="view" hidden>
+    <div class="formhead">
+      <h2 id="formTitle">سجل جديد</h2>
+      <button class="btn" id="btnCancel" type="button" style="flex:0 0 auto">رجوع</button>
+    </div>
+
+    <div class="group">
+      <span class="grouplabel">بيانات الشخص</span>
+      <div class="field">
+        <label for="f-name">الاسم بالكامل <span class="req">*</span></label>
+        <input id="f-name" type="text" autocomplete="off" placeholder="اسم صاحب البطاقة">
+        <div class="dupnote" id="dupNote" hidden></div>
+      </div>
+      <div class="field">
+        <label for="f-nid">الرقم القومي</label>
+        <input id="f-nid" type="text" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="١٤ رقم">
+      </div>
+      <div class="field">
+        <label for="f-phone">رقم التليفون</label>
+        <input id="f-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+      </div>
+      <div class="field">
+        <label for="f-address">العنوان</label>
+        <textarea id="f-address" rows="2" placeholder="العنوان بالتفصيل"></textarea>
+      </div>
+    </div>
+
+    <div class="group">
+      <span class="grouplabel">صور البطاقة</span>
+      <div class="tiles">
+        <div class="tile" id="tile-front">
+          <div class="tlabel">وجه البطاقة</div>
+          <div id="shot-front-slot"><div class="ph">مفيش صورة</div></div>
+          <div class="row">
+            <button class="btn btn-primary" type="button" data-shoot="front">تصوير</button>
+            <button class="btn" type="button" data-pick="front">من الصور</button>
+          </div>
+        </div>
+        <div class="tile" id="tile-back">
+          <div class="tlabel">ظهر البطاقة</div>
+          <div id="shot-back-slot"><div class="ph">مفيش صورة</div></div>
+          <div class="row">
+            <button class="btn btn-primary" type="button" data-shoot="back">تصوير</button>
+            <button class="btn" type="button" data-pick="back">من الصور</button>
+          </div>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:8px">الصور بتتحفظ على الموبايل بس، مش بتترفع على أي سيرفر.</div>
+      <input class="sr" id="cam-front" type="file" accept="image/*" capture="environment">
+      <input class="sr" id="cam-back" type="file" accept="image/*" capture="environment">
+      <input class="sr" id="gal-front" type="file" accept="image/*">
+      <input class="sr" id="gal-back" type="file" accept="image/*">
+    </div>
+
+    <div class="group">
+      <span class="grouplabel">المشرف والمصرف</span>
+      <div class="two">
+        <div class="field">
+          <label for="f-sup-name">اسم المشرف</label>
+          <input id="f-sup-name" type="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-bank-name">اسم المصرف</label>
+          <input id="f-bank-name" type="text" autocomplete="off">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <span class="grouplabel">الزيارة</span>
+      <div class="field">
+        <label for="f-date">التاريخ</label>
+        <input id="f-date" type="date">
+      </div>
+      <div class="field">
+        <label for="f-registrar">اسم القائم بالتسجيل</label>
+        <input id="f-registrar" type="text" autocomplete="off" placeholder="اللي بيسجّل البطاقة (اختياري)">
+      </div>
+      <div class="field">
+        <label for="f-reason">سبب الزيارة</label>
+        <textarea id="f-reason" rows="2" placeholder="مثال: تحصيل قسط، متابعة عميل..."></textarea>
+      </div>
+    </div>
+
+    <div class="banner err" id="formError" hidden></div>
+    <button class="btn btn-primary" id="btnSave" type="button" style="width:100%;padding:15px;font-size:16px">حفظ السجل</button>
+  </section>
+
+  <!-- ============ DETAIL ============ -->
+  <section id="view-detail" class="view" hidden>
+    <div class="formhead">
+      <h2 id="detailTitle">السجل</h2>
+      <button class="btn" id="btnBack" type="button" style="flex:0 0 auto">رجوع</button>
+    </div>
+    <div class="dl" id="detailBody"></div>
+    <div class="shots" id="detailShots"></div>
+    <div class="photorow" id="shareBar">
+      <button class="btn btn-primary" id="shareBoth" type="button">مشاركة الصورتين</button>
+      <button class="btn btn-ghost" id="saveBoth" type="button">حفظ الصورتين</button>
+    </div>
+    <div class="detail-actions">
+      <button class="btn btn-ghost" id="btnEdit" type="button">تعديل</button>
+      <button class="btn btn-danger" id="btnDelete" type="button">حذف</button>
+    </div>
+    <div class="banner err" id="deleteConfirm" hidden style="margin-top:12px">
+      <div style="margin-bottom:8px">هتحذف السجل وصوره نهائي من الموبايل. متأكد؟</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-danger" id="btnDeleteYes" type="button">أيوة، احذف</button>
+        <button class="btn" id="btnDeleteNo" type="button">إلغاء</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="fabwrap" id="fabwrap"><button class="fab" id="btnAdd" type="button">+ إضافة سجل</button></div>
+<div class="toast" id="toast" hidden></div>
+<div class="editwrap" id="editScreen" hidden>
+  <div class="edithead">
+    <button class="btn" id="edCancel" type="button">رجوع</button>
+    <span id="edTitle">تعديل الصورة</span>
+  </div>
+  <div class="editstage" id="edStage">
+    <canvas id="edCanvas"></canvas>
+    <div class="crop" id="edCrop">
+      <span class="h tl" data-h="tl"></span>
+      <span class="h tr" data-h="tr"></span>
+      <span class="h bl" data-h="bl"></span>
+      <span class="h br" data-h="br"></span>
+    </div>
+  </div>
+  <div class="editctrls">
+    <label class="sl"><span>الإضاءة</span><input type="range" id="edBright" min="-40" max="40" step="5" value="0"></label>
+    <label class="sl"><span>التباين</span><input type="range" id="edContrast" min="-40" max="40" step="5" value="0"></label>
+  </div>
+  <div class="editbtns">
+    <button class="btn" id="edRotate" type="button">تدوير ٩٠°</button>
+    <button class="btn" id="edReset" type="button">إعادة ضبط</button>
+    <button class="btn" id="edRetake" type="button">إعادة تصوير</button>
+    <button class="btn btn-primary" id="edDone" type="button">تمام</button>
+  </div>
+</div>
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lightboxImg" alt="صورة البطاقة بالحجم الكامل">
+  <button id="lightboxClose" type="button">إغلاق</button>
+</div>
+
+<script>
+"use strict";
+/* لو فيه نسخة محدّثة محفوظة على الجهاز، بنشغّلها بدل نسخة الموقع */
+(function () {
+  try {
+    if (window.__SHELL_ID__) return;
+    var raw = localStorage.getItem("shell.cur");
+    if (!raw) return;
+    var sh = JSON.parse(raw);
+    if (!sh || !sh.html || sh.html.indexOf('id="btnAdd"') < 0) return;
+    window.__HOSTING__ = true;
+    var host = function () {
+      var f = document.createElement("iframe");
+      f.id = "shellFrame";
+      f.setAttribute("srcdoc", sh.html);
+      f.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;background:#fff";
+      document.body.innerHTML = "";
+      document.body.appendChild(f);
+    };
+    /* بعد ما الصفحة تخلص تحميل، نستبدل الشاشة بالنسخة المحفوظة */
+    setTimeout(host, 0);
+  } catch (e) {}
+})();
+/* =========================================================
+   سجل البطاقات — تطبيق محلي بالكامل
+   البيانات والصور محفوظة في IndexedDB على الجهاز نفسه.
+   لا يوجد أي اتصال بسيرفر ولا رفع لأي صورة.
+   ========================================================= */
+
+const DB_NAME = "id-registry";
+const DB_VER = 1;
+const STORE = "records";
+const APP_STARTED = new Date();
+
+const $ = (id) => document.getElementById(id);
+const state = {
+  db: null,
+  records: [],
+  query: "",
+  view: "list",
+  editingId: null,
+  draft: { front: null, back: null },
+  currentId: null,
+  pendingImport: null,
+  urls: [],
+  storageOk: true
+};
+
+/* ---------------- helpers ---------------- */
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
+    { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]
+  ));
+}
+function digitsOnly(v){
+  return String(v == null ? "" : v)
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+    .replace(/\D+/g, "");
+}
+function todayISO(){
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function fmtDate(iso){
+  if (!iso) return "—";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  return m[3] + "/" + m[2] + "/" + m[1];
+}
+function toast(msg, ms){
+  const t = $("toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.hidden = true; }, ms || 3200);
+}
+function newId(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function revokeUrls(){
+  state.urls.forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) {} });
+  state.urls = [];
+}
+function urlFor(blob){
+  const u = URL.createObjectURL(blob);
+  state.urls.push(u);
+  return u;
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    a.remove();
+  }, 30000);
+}
+
+/* ---------------- storage ---------------- */
+function openDB(){
+  return new Promise((resolve, reject) => {
+    let req;
+    try {
+      if (!window.indexedDB) throw new Error("no-indexeddb");
+      req = indexedDB.open(DB_NAME, DB_VER);
+    } catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const s = db.createObjectStore(STORE, { keyPath: "id" });
+        s.createIndex("createdAt", "createdAt");
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("idb-open-failed"));
+    req.onblocked = () => reject(new Error("idb-blocked"));
+  });
+}
+function tx(mode){
+  return state.db.transaction(STORE, mode).objectStore(STORE);
+}
+function dbAll(){
+  return new Promise((resolve, reject) => {
+    const req = tx("readonly").getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbPut(rec){
+  return new Promise((resolve, reject) => {
+    const req = tx("readwrite").put(rec);
+    req.onsuccess = () => resolve(rec);
+    req.onerror = () => reject(req.error);
+  });
+}
+function dbDelete(id){
+  return new Promise((resolve, reject) => {
+    const req = tx("readwrite").delete(id);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+async function refresh(){
+  state.records = await dbAll();
+  state.records.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  renderList();
+}
+
+/* ---------------- image capture ---------------- */
+async function loadBitmap(file){
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch (e) {}
+    try { return await createImageBitmap(file); } catch (e) {}
+  }
+  return await new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("image-load-failed")); };
+    img.src = url;
+  });
+}
+async function shrinkImage(file, maxSide, quality){
+  const src = await loadBitmap(file);
+  const w0 = src.width || src.naturalWidth;
+  const h0 = src.height || src.naturalHeight;
+  if (!w0 || !h0) throw new Error("image-empty");
+  const scale = Math.min(1, (maxSide || 1400) / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * scale));
+  const h = Math.max(1, Math.round(h0 * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(src, 0, 0, w, h);
+  if (src.close) { try { src.close(); } catch (e) {} }
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality || 0.85));
+  if (!blob) throw new Error("image-encode-failed");
+  return { blob: blob, w: w, h: h };
+}
+async function onPick(side, file){
+  if (!file) return;
+  if (!/^image\//.test(file.type || "")) { toast("اختار صورة من الكاميرا أو الاستوديو"); return; }
+  try {
+    toast("بنجهّز الصورة...", 1500);
+    const out = await shrinkImage(file, 2400, 0.9);
+    const prev = state.draft[side];
+    if (prev && prev.url) { try { URL.revokeObjectURL(prev.url); } catch (e) {} }
+    out.url = URL.createObjectURL(out.blob);
+    state.draft[side] = out;
+    paintTile(side);
+    /* كشف البطاقة وقصها أوتوماتيك — من غير أي خطوة على المستخدم */
+    toast("بنجهّز البطاقة...", 2200);
+    state.scanPending = autoScan(side).then(() => { state.scanPending = null; }).catch(() => { state.scanPending = null; });
+  } catch (e) {
+    toast("مقدرناش نقرا الصورة دي، جرّب صورة تانية");
+  }
+}
+/* ============================================================
+   قص البطاقة أوتوماتيك: كشف + تصحيح منظور + أفقي + تحسين خفيف
+   (بدون أي شاشة خيارات وبدون مكتبات)
+   ============================================================ */
+function scCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function scCtx2(c) { return c.getContext("2d", { willReadFrequently: true }); }
+function scCl(v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
+function scDist(a, b) { const dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+
+function scOrder(q) {
+  const cx = (q[0].x + q[1].x + q[2].x + q[3].x) / 4;
+  const cy = (q[0].y + q[1].y + q[2].y + q[3].y) / 4;
+  const arr = q.slice().sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
+  let start = 0, best = 1e18;
+  arr.forEach((p, i) => { const v = p.x + p.y; if (v < best) { best = v; start = i; } });
+  return [arr[start], arr[(start + 1) % 4], arr[(start + 2) % 4], arr[(start + 3) % 4]];
+}
+
+function scQuadArea(q) {
+  let s = 0;
+  for (let i = 0; i < 4; i++) { const a = q[i], b = q[(i + 1) % 4]; s += a.x * b.y - b.x * a.y; }
+  return Math.abs(s) / 2;
+}
+
+function scQuadRatio(q) {
+  const e0 = scDist(q[0], q[1]), e1 = scDist(q[1], q[2]), e2 = scDist(q[2], q[3]), e3 = scDist(q[3], q[0]);
+  let r = ((e0 + e2) / 2) / Math.max(1, (e1 + e3) / 2);
+  if (r < 1) r = 1 / r;
+  return r;
+}
+
+function scValidQuad(q, w, h) {
+  const area = scQuadArea(q);
+  if (area < w * h * 0.02) return false;
+  const minSide = Math.min(w, h) * 0.06;
+  for (let i = 0; i < 4; i++) if (scDist(q[i], q[(i + 1) % 4]) < minSide) return false;
+  let sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+    const cr = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+    if (Math.abs(cr) < 1e-6) continue;
+    const s = cr > 0 ? 1 : -1;
+    if (!sign) sign = s; else if (s !== sign) return false;
+  }
+  return true;
+}
+
+function scHull(pts) {
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [];
+  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  const up = [];
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  lo.pop(); up.pop();
+  return lo.concat(up);
+}
+
+function scQuadFromHull(hull) {
+  let A = hull[0], B = hull[1], best = -1;
+  for (let i = 0; i < hull.length; i++) for (let j = i + 1; j < hull.length; j++) {
+    const dd = (hull[i][0] - hull[j][0]) ** 2 + (hull[i][1] - hull[j][1]) ** 2;
+    if (dd > best) { best = dd; A = hull[i]; B = hull[j]; }
+  }
+  let p1 = null, p2 = null, d1 = 0, d2 = 0;
+  for (const P of hull) {
+    const cr = (B[0] - A[0]) * (P[1] - A[1]) - (B[1] - A[1]) * (P[0] - A[0]);
+    if (cr > 0 && cr > d1) { d1 = cr; p1 = P; }
+    if (cr < 0 && -cr > d2) { d2 = -cr; p2 = P; }
+  }
+  if (!p1 || !p2) return null;
+  return scOrder([A, B, p1, p2].map((p) => ({ x: p[0], y: p[1] })));
+}
+
+function scOtsu(hist, total) {
+  let sum = 0;
+  for (let v = 0; v < 256; v++) sum += v * hist[v];
+  let sumB = 0, wB = 0, best = -1, thr = 128;
+  for (let v = 0; v < 256; v++) {
+    wB += hist[v];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sumB += v * hist[v];
+    const mB = sumB / wB, mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) * (mB - mF);
+    if (between > best) { best = between; thr = v; }
+  }
+  return thr;
+}
+
+/* أفضل تقدير لحدود البطاقة: أكتر من مقياس + لون الحدود + عتبة إضاءة */
+function scDetect(c) {
+  try {
+    const W = c.width, H = c.height;
+    const scales = [];
+    for (const cap of [640, 380]) { const s = Math.min(cap, W); if (s >= 80 && !scales.some((x) => Math.abs(x - s) < 20)) scales.push(s); }
+    let bestStrict = null, bestLoose = null;
+    const consider = (quad, sw, sh, cover, solidity, strict) => {
+      const score = Math.abs(scQuadRatio(quad) - 1.586) * 1.5 + Math.abs(cover - 0.5) * 0.6 + (1 - Math.min(1, solidity)) * 0.8;
+      const item = { score: score, quad: quad, sw: sw, sh: sh };
+      if (strict) { if (!bestStrict || score < bestStrict.score) bestStrict = item; }
+      else if (!bestLoose || score < bestLoose.score) bestLoose = item;
+    };
+    for (const sw of scales) {
+      const sh = Math.max(1, Math.round(H * sw / W));
+      const t = scCanvas(sw, sh), tc = scCtx2(t);
+      tc.drawImage(c, 0, 0, sw, sh);
+      const d = tc.getImageData(0, 0, sw, sh).data;
+      const N = sw * sh;
+      let br = 0, bg = 0, bb = 0, n = 0;
+      const hist = new Uint32Array(256);
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+        const i = (y * sw + x) * 4;
+        hist[(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) | 0]++;
+        if (x < 2 || y < 2 || x >= sw - 2 || y >= sh - 2) { br += d[i]; bg += d[i + 1]; bb += d[i + 2]; n++; }
+      }
+      if (!n) continue;
+      br /= n; bg /= n; bb /= n;
+      const bl = 0.299 * br + 0.587 * bg + 0.114 * bb;
+      const masks = [];
+      /* (١) اختلاف عن لون الحدود */
+      for (const thr of [34, 26, 19, 13]) {
+        const pts = [];
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+          const dl = Math.abs(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] - bl);
+          const dc = (Math.abs(d[i] - br) + Math.abs(d[i + 1] - bg) + Math.abs(d[i + 2] - bb)) / 3;
+          if (dl * 0.6 + dc * 0.4 > thr) pts.push([p % sw, (p / sw) | 0]);
+        }
+        masks.push(pts);
+      }
+      /* (٢) عتبة إضاءة (بطاقة فاتحة على خلفية غامقة أو العكس) */
+      const ot = scOtsu(hist, N);
+      const bright = [], dark = [];
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        if (l > ot) bright.push([p % sw, (p / sw) | 0]); else dark.push([p % sw, (p / sw) | 0]);
+      }
+      masks.push(bright, dark);
+      /* (٣) الفاتح جداً: بطاقة بيضا وسط خلفية مليانة تفاصيل */
+      let sm = 0, sm2 = 0;
+      for (let v = 0; v < 256; v++) { sm += v * hist[v]; sm2 += v * v * hist[v]; }
+      const mean = sm / N, sd = Math.sqrt(Math.max(0, sm2 / N - mean * mean));
+      const vbThr = Math.max(180, Math.min(240, mean + 1.7 * sd));
+      const veryBright = [];
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        if (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2] > vbThr) veryBright.push([p % sw, (p / sw) | 0]);
+      }
+      masks.push(veryBright);
+      for (const pts of masks) {
+        if (!pts || pts.length < 60) continue;
+        const frac = pts.length / N;
+        if (frac < 0.02 || frac > 0.92) continue;
+        const hull = scHull(pts);
+        if (hull.length < 4) continue;
+        const quad = scQuadFromHull(hull);
+        if (!quad || !scValidQuad(quad, sw, sh)) continue;
+        const area = scQuadArea(quad);
+        const cover = area / N;
+        if (cover < 0.02 || cover > 0.97) continue;
+        const solidity = pts.length / Math.max(1, area);
+        const ratio = scQuadRatio(quad);
+        const strict = cover >= 0.05 && cover <= 0.9 && ratio >= 1.19 && ratio <= 1.98 && solidity >= 0.6;
+        consider(quad, sw, sh, cover, solidity, strict);
+      }
+    }
+    const pick = bestStrict || bestLoose;
+    if (!pick) return null;
+    const sx = W / pick.sw, sy = H / pick.sh;
+    return pick.quad.map((p) => ({ x: p.x * sx, y: p.y * sy }));
+  } catch (e) { return null; }
+}
+
+/* نسخة مدوّرة من الصورة بأقصى طول cap */
+function scRotated(img, rot, cap) {
+  const rw = rot % 180 === 0 ? img.width : img.height;
+  const rh = rot % 180 === 0 ? img.height : img.width;
+  const s = Math.min(1, cap / Math.max(rw, rh));
+  const c = scCanvas(Math.max(1, Math.round(rw * s)), Math.max(1, Math.round(rh * s)));
+  const ctx = c.getContext("2d");
+  ctx.save();
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate(rot * Math.PI / 180);
+  const dw = rot % 180 === 0 ? c.width : c.height;
+  const dh = rot % 180 === 0 ? c.height : c.width;
+  ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+  ctx.restore();
+  return c;
+}
+
+function scSolve8(A, b) {
+  const n = 8;
+  for (let i = 0; i < n; i++) {
+    let piv = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
+    if (Math.abs(A[piv][i]) < 1e-12) return null;
+    const tA = A[i]; A[i] = A[piv]; A[piv] = tA;
+    const tb = b[i]; b[i] = b[piv]; b[piv] = tb;
+    for (let r = 0; r < n; r++) {
+      if (r === i) continue;
+      const f = A[r][i] / A[i][i];
+      if (!f) continue;
+      for (let c = i; c < n; c++) A[r][c] -= f * A[i][c];
+      b[r] -= f * b[i];
+    }
+  }
+  const h = new Array(n);
+  for (let i = 0; i < n; i++) h[i] = b[i] / A[i][i];
+  return h;
+}
+
+function scHomography(from, to) {
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const x = from[i].x, y = from[i].y, X = to[i].x, Y = to[i].y;
+    A.push([x, y, 1, 0, 0, 0, -x * X, -y * X]); b.push(X);
+    A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y]); b.push(Y);
+  }
+  return scSolve8(A, b);
+}
+
+/* تصحيح المنظور + قص على البطاقة، والناتج أفقي بنسبة ١.٥٨٦ */
+function scWarp(src, corners, maxSide) {
+  const p0 = corners[0], p1 = corners[1], p2 = corners[2], p3 = corners[3];
+  let dw = (scDist(p0, p1) + scDist(p3, p2)) / 2;
+  let dh = (scDist(p0, p3) + scDist(p1, p2)) / 2;
+  if (dh > dw) { const t = dw; dw = dh; dh = t; }          /* أفقي دايماً */
+  const ar = dw / Math.max(1, dh);
+  if (ar > 1.15 && ar < 2.4) dw = dh * 1.586;               /* نسبة البطاقة */
+  const s = Math.min(1, maxSide / Math.max(dw, dh));
+  dw = Math.max(8, Math.round(dw * s)); dh = Math.max(8, Math.round(dh * s));
+  const out = scCanvas(dw, dh);
+  const octx = scCtx2(out);
+  const sctx = scCtx2(src);
+  let sImg;
+  try { sImg = sctx.getImageData(0, 0, src.width, src.height); } catch (e) { octx.drawImage(src, 0, 0, dw, dh); return out; }
+  const sd = sImg.data, sw = src.width, sh = src.height;
+  const od = octx.createImageData(dw, dh);
+  const dd = od.data;
+  /* لو الزوايا مقلوبة (طول > عرض) نلفّها ٩٠° قبل التصحيح */
+  let q = corners;
+  const quadPortrait = (scDist(p0, p3) + scDist(p1, p2)) / 2 > (scDist(p0, p1) + scDist(p3, p2)) / 2;
+  if (quadPortrait) q = [corners[3], corners[0], corners[1], corners[2]];
+  const H = scHomography([{ x: 0, y: 0 }, { x: dw, y: 0 }, { x: dw, y: dh }, { x: 0, y: dh }], q);
+  if (!H) { octx.fillStyle = "#fff"; octx.fillRect(0, 0, dw, dh); octx.drawImage(src, 0, 0, dw, dh); return out; }
+  const h0 = H[0], h1 = H[1], h2 = H[2], h3 = H[3], h4 = H[4], h5 = H[5], h6 = H[6], h7 = H[7];
+  for (let y = 0; y < dh; y++) {
+    for (let x = 0; x < dw; x++) {
+      const den = h6 * x + h7 * y + 1;
+      const u = (h0 * x + h1 * y + h2) / den;
+      const v = (h3 * x + h4 * y + h5) / den;
+      const o = (y * dw + x) * 4;
+      if (u < 0 || v < 0 || u > sw - 1 || v > sh - 1) { dd[o] = 255; dd[o + 1] = 255; dd[o + 2] = 255; dd[o + 3] = 255; continue; }
+      const x0 = u | 0, y0 = v | 0;
+      const x1 = Math.min(sw - 1, x0 + 1), y1 = Math.min(sh - 1, y0 + 1);
+      const fx = u - x0, fy = v - y0;
+      const i00 = (y0 * sw + x0) * 4, i10 = (y0 * sw + x1) * 4, i01 = (y1 * sw + x0) * 4, i11 = (y1 * sw + x1) * 4;
+      for (let k = 0; k < 3; k++) {
+        const a = sd[i00 + k] + (sd[i10 + k] - sd[i00 + k]) * fx;
+        const b2 = sd[i01 + k] + (sd[i11 + k] - sd[i01 + k]) * fx;
+        dd[o + k] = a + (b2 - a) * fy;
+      }
+      dd[o + 3] = 255;
+    }
+  }
+  octx.putImageData(od, 0, 0);
+  return out;
+}
+
+function scFinalCap() {
+  const mem = navigator.deviceMemory || 4;
+  const cores = navigator.hardwareConcurrency || 4;
+  return (mem <= 3 || cores <= 4) ? 1800 : 2400;
+}
+
+function scToJpeg(canvas, q0) {
+  return new Promise((resolve) => {
+    canvas.toBlob((b) => {
+      if (!b || b.size <= 700 * 1024) { resolve(b); return; }
+      canvas.toBlob((b2) => resolve(b2), "image/jpeg", 0.8);
+    }, "image/jpeg", q0 || 0.9);
+  });
+}
+
+/* المسار الوحيد: كشف البطاقة → قص → تصحيح منظور → أفقي → حفظ (بدون أي تحسين على الصورة) */
+async function autoScan(side) {
+  const d = state.draft[side];
+  if (!d || !d.blob) return;
+  const raw = { blob: d.blob, w: d.w, h: d.h, url: d.url };
+  let img;
+  try { img = await loadBitmap(d.blob); } catch (e) { return; }
+  try {
+    const base = scRotated(img, 0, 900);
+    const q = scDetect(base);
+    if (!q) return;                       /* الكشف فشل: الصورة الأصلية تفضل زي ما هي */
+    const cover = scQuadArea(q) / Math.max(1, base.width * base.height);
+    if (cover < 0.04 || cover > 0.93) return;   /* الإطار كله = مفيش بطاقة: نسيب الأصل */
+    const cap = scFinalCap();
+    const big = scRotated(img, 0, cap);
+    const fx = q.map((p) => ({ x: p.x / base.width * big.width, y: p.y / base.height * big.height }));
+    const out = scWarp(big, fx, cap);
+    const blob = await scToJpeg(out, 0.9);
+    if (!blob) return;
+    const prev = state.draft[side];
+    if (prev && prev.url && prev.url !== raw.url) { try { URL.revokeObjectURL(prev.url); } catch (e) {} }
+    state.draft[side] = { blob: blob, w: out.width, h: out.height, url: URL.createObjectURL(blob), rawBlob: raw.blob, rawW: raw.w, rawH: raw.h };
+    try { paintTile(side); } catch (e) {}
+  } catch (e) {
+    /* أي مشكلة: نسيب الصورة الأصلية زي ما هي */
+    state.draft[side] = raw;
+    try { paintTile(side); } catch (e2) {}
+  }
+}
+
+
+function paintTile(side){
+  const slot = $("shot-" + side + "-slot");
+  const tile = $("tile-" + side);
+  const img = state.draft[side];
+  if (img) {
+    slot.innerHTML = '<img class="shot" alt="صورة ' + (side === "front" ? "وجه" : "ظهر") + ' البطاقة" src="' + img.url + '">';
+    tile.classList.add("filled");
+  } else {
+    slot.innerHTML = '<div class="ph">مفيش صورة</div>';
+    tile.classList.remove("filled");
+  }
+}
+
+/* ---------------- views ---------------- */
+function show(view){
+  state.view = view;
+  $("view-list").hidden = view !== "list";
+  $("view-form").hidden = view !== "form";
+  $("view-detail").hidden = view !== "detail";
+  $("fabwrap").hidden = view !== "list";
+  $("topCount").hidden = view !== "list";
+  window.scrollTo(0, 0);
+  $("topTitle").textContent = view === "form" ? (state.editingId ? "تعديل سجل" : "سجل جديد")
+    : view === "detail" ? "بيانات السجل" : "سجل البطاقات";
+}
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+function arNum(n){ return String(n).replace(/[0-9]/g, (d) => AR_DIGITS[+d]); }
+function countLabel(n){ return "الإجمالي: " + arNum(n) + (n === 1 ? " سجل" : " سجلات"); }
+/* serial numbers follow the order records were added, oldest first, and never change while searching */
+function serialMap(){
+  const sorted = state.records.slice().sort((a, b) => {
+    const x = String(a.createdAt || ""), y = String(b.createdAt || "");
+    if (x !== y) return x < y ? -1 : 1;
+    return String(a.id) < String(b.id) ? -1 : 1;
+  });
+  const m = new Map();
+  sorted.forEach((r, i) => m.set(r.id, i + 1));
+  return m;
+}
+function serialLabel(rec, map){
+  const n = map.get(rec.id) || 0;
+  return "سجل رقم " + arNum(n) + " من " + arNum(state.records.length);
+}
+
+function renderList(){
+  revokeUrls();
+  const q = state.query.trim().toLowerCase();
+  const rows = state.records.filter((r) => {
+    if (!q) return true;
+    return [r.name, r.nationalId, r.phone, r.address, r.supervisorName, r.supervisorPhone, r.bankName, r.bankPhone, r.reason, r.date, r.registrar]
+      .some((v) => String(v || "").toLowerCase().includes(q));
+  });
+  const serials = serialMap();
+  $("topCount").textContent = countLabel(state.records.length);
+  $("topCount").hidden = state.view !== "list";
+  $("empty").hidden = state.records.length > 0;
+  const list = $("list");
+  list.innerHTML = rows.map((r) => {
+    let thumb;
+    if (r.front && r.front.blob) {
+      thumb = '<img class="thumb" alt="" src="' + urlFor(r.front.blob) + '">';
+    } else {
+      thumb = '<div class="thumb empty"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8" cy="11" r="2"/><path d="M5 16c.7-1.5 1.8-2.2 3-2.2s2.3.7 3 2.2"/><path d="M14.5 10.5h4M14.5 13.5h4"/></svg></div>';
+    }
+    const meta = [];
+    if (r.phone) meta.push('<span class="num">' + esc(r.phone) + "</span>");
+    if (r.date) meta.push('<span class="num">' + esc(fmtDate(r.date)) + "</span>");
+    const meta2 = [];
+    if (r.bankName) meta2.push('<span class="lbl">المصرف:</span> ' + esc(r.bankName));
+    if (r.supervisorName) meta2.push('<span class="lbl">المشرف:</span> ' + esc(r.supervisorName));
+    return '<button class="card" type="button" data-id="' + esc(r.id) + '">' + thumb +
+      '<div class="cardbody"><div class="serial">' + serialLabel(r, serials) + '</div><div class="cardname">' + esc(r.name || "بدون اسم") + "</div>" +
+      (meta.length ? '<div class="cardmeta">' + meta.join('<span class="dot">·</span>') + "</div>" : "") +
+      (meta2.length ? '<div class="cardmeta">' + meta2.join('<span class="dot">·</span>') + "</div>" : "") +
+      "</div></button>";
+  }).join("");
+  if (state.records.length && !rows.length) {
+    list.innerHTML = '<p class="empty">مفيش نتايج للبحث ده.</p>';
+  }
+}
+
+function openForm(rec){
+  state.editingId = rec ? rec.id : null;
+  state.draft = {
+    front: rec && rec.front ? { blob: rec.front.blob, w: rec.front.w, h: rec.front.h, url: URL.createObjectURL(rec.front.blob) } : null,
+    back: rec && rec.back ? { blob: rec.back.blob, w: rec.back.w, h: rec.back.h, url: URL.createObjectURL(rec.back.blob) } : null
+  };
+  $("formTitle").textContent = rec ? "تعديل سجل" : "سجل جديد";
+  $("f-name").value = rec ? rec.name || "" : "";
+  $("f-nid").value = rec ? rec.nationalId || "" : "";
+  $("f-phone").value = rec ? rec.phone || "" : "";
+  $("f-address").value = rec ? rec.address || "" : "";
+  const dev = deviceProfile();
+  /* القائم على التسجيل والمشرف بيتحطوا مرة واحدة وقت الفتح، وبعد كده مفيش حاجة بتكتب فوقهم */
+  ["f-registrar", "f-sup-name", "f-bank-name"].forEach((id) => {
+    const el = $(id);
+    if (el) { el.dataset.touched = ""; el.value = ""; }
+  });
+  $("f-sup-name").value = rec ? rec.supervisorName || ""
+    : (dev ? (dev.sup || (dev.supervisor ? (dev.supName || dev.name) : "")) : "");
+  $("f-bank-name").value = rec ? rec.bankName || "" : (dev && dev.bank ? dev.bank : "");
+  $("f-date").value = (rec && rec.date) || todayISO();
+  $("f-registrar").value = rec ? rec.registrar || "" : (dev ? dev.name : "");
+  $("f-reason").value = rec ? rec.reason || "" : "";
+  $("formError").hidden = true;
+  try { dupClear(); } catch (e) {}
+  paintTile("front");
+  paintTile("back");
+  show("form");
+}
+
+async function saveRecord(){
+  const name = $("f-name").value.trim();
+  if (!name) {
+    $("formError").textContent = "اكتب الاسم الأول قبل الحفظ.";
+    $("formError").hidden = false;
+    $("f-name").focus();
+    return;
+  }
+  if (state.scanPending) { try { await state.scanPending; } catch (e) {} }
+  const existing = state.editingId ? state.records.find((r) => r.id === state.editingId) : null;
+  const now = new Date().toISOString();
+  const rawOf = async (d) => {
+    if (!d || !d.rawBlob) return null;
+    try {
+      const small = await shrinkImage(d.rawBlob, 1400, 0.78);
+      return { blob: small.blob, w: small.w, h: small.h };
+    } catch (e) { return { blob: d.rawBlob, w: d.rawW || 0, h: d.rawH || 0 }; }
+  };
+  const frontRaw = await rawOf(state.draft.front);
+  const backRaw = await rawOf(state.draft.back);
+  const rec = {
+    id: state.editingId || newId(),
+    rev: existing ? existing.rev || 0 : 0,
+    frontPath: existing ? existing.frontPath || null : null,
+    backPath: existing ? existing.backPath || null : null,
+    name: name,
+    nationalId: digitsOnly($("f-nid").value),
+    phone: $("f-phone").value.trim(),
+    address: $("f-address").value.trim(),
+    supervisorName: $("f-sup-name").value.trim(),
+    supervisorPhone: existing ? existing.supervisorPhone || "" : "",
+    bankName: $("f-bank-name").value.trim(),
+    bankPhone: existing ? existing.bankPhone || "" : "",
+    date: $("f-date").value || todayISO(),
+    registrar: $("f-registrar").value.trim(),
+    reason: $("f-reason").value.trim(),
+    front: state.draft.front ? Object.assign({ blob: state.draft.front.blob, w: state.draft.front.w, h: state.draft.front.h }, frontRaw ? { rawBlob: frontRaw.blob, rawW: frontRaw.w, rawH: frontRaw.h } : {}) : null,
+    back: state.draft.back ? Object.assign({ blob: state.draft.back.blob, w: state.draft.back.w, h: state.draft.back.h }, backRaw ? { rawBlob: backRaw.blob, rawW: backRaw.w, rawH: backRaw.h } : {}) : null,
+    createdAt: existing ? existing.createdAt : now,
+    updatedAt: now
+  };
+  try { rememberFields(rec); } catch (e) {}
+  try {
+    await dbPut(rec);
+    try { await cloudOnSaved(rec, existing); } catch (e) { console.error("queue", e); }
+    if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+    await refresh();
+    show("list");
+    try { dupAfterSave(rec, existing); } catch (e) {}
+    const nid = rec.nationalId || "";
+    toast((existing ? "تم تحديث السجل" : "تم حفظ السجل على الموبايل") +
+      (nid && nid.length !== 14 ? " — الرقم القومي مش ١٤ رقم" : ""), nid && nid.length !== 14 ? 4200 : undefined);
+  } catch (e) {
+    $("formError").textContent = "الحفظ فشل: التخزين مش متاح في المتصفح ده.";
+    $("formError").hidden = false;
+  }
+}
+
+function openDetail(id){
+  const r = state.records.find((x) => x.id === id);
+  if (!r) return;
+  state.currentId = id;
+  $("detailTitle").textContent = r.name || "السجل";
+  $("deleteConfirm").hidden = true;
+  const rows = [
+    ["الاسم", esc(r.name || "—")],
+    ["الرقم القومي", r.nationalId ? '<span class="num">' + esc(r.nationalId) + "</span>" : "—"],
+    ["التليفون", r.phone ? '<span class="num">' + esc(r.phone) + "</span>" : "—"],
+    ["العنوان", esc(r.address || "—")],
+    ["المشرف", esc(r.supervisorName || "—")],
+    ["المصرف", esc(r.bankName || "—")],
+    ["التاريخ", '<span class="num">' + esc(fmtDate(r.date)) + "</span>"],
+    ["اسم القائم بالتسجيل", esc(r.registrar || "—")],
+    ["سبب الزيارة", esc(r.reason || "—")]
+  ];
+  $("detailBody").innerHTML = '<div class="serial detail">' + serialLabel(r, serialMap()) + "</div>" + rows.map((x) =>
+    '<div class="row"><div class="k">' + x[0] + '</div><div class="v">' + x[1] + "</div></div>").join("");
+  const shots = [];
+  [["front", "وجه البطاقة"], ["back", "ظهر البطاقة"]].forEach((pair) => {
+    const img = r[pair[0]];
+    shots.push('<div class="shotcard"><div>' + pair[1] + "</div>" +
+      (img && img.blob
+        ? '<img data-full="' + urlFor(img.blob) + '" alt="' + pair[1] + '" src="' + urlFor(img.blob) + '">'
+        : '<div class="none">مفيش صورة</div>') + "</div>");
+  });
+  const orig = ["front", "back"].filter((sd) => r[sd] && r[sd].rawBlob);
+  $("detailShots").innerHTML = shots.join("") +
+    (orig.length ? '<div style="display:grid;gap:8px;margin-top:10px">' +
+      orig.map((sd) => '<button class="btn btn-ghost" type="button" data-orig="' + sd + '">استخدام الصورة الأصلية (' + (sd === "front" ? "الوجه" : "الظهر") + ')</button>').join("") +
+      '</div>' : "");
+  document.querySelectorAll("#detailShots [data-orig]").forEach((btn) => {
+    btn.onclick = () => useOriginalPhoto(r.id, btn.dataset.orig);
+  });
+  show("detail");
+}
+
+/* رجوع لصورة التصوير الأصلية لو القص مش عاجبه */
+async function useOriginalPhoto(id, side) {
+  const rec = state.records.find((x) => x.id === id);
+  if (!rec) return;
+  const p = rec[side];
+  if (!p || !p.rawBlob) { toast("مفيش صورة أصلية محفوظة للسجل ده"); return; }
+  const next = Object.assign({}, rec);
+  next[side] = { blob: p.rawBlob, w: p.rawW || 0, h: p.rawH || 0 };
+  next.updatedAt = new Date().toISOString();
+  try {
+    await dbPut(next);
+    try { await cloudOnSaved(next, rec); } catch (e) {}
+    await refresh();
+    openDetail(id);
+    toast("تم استخدام الصورة الأصلية");
+  } catch (e) {
+    toast("مقدرناش نحفظ التغيير");
+  }
+}
+
+/* ---------------- export: xlsx ---------------- */
+const EMU = 9525;
+
+function xmlEsc(s){
+  return String(s == null ? "" : s)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u8){
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+/* minimal store-only ZIP writer (UTF-8 names) */
+function zipStore(entries){
+  const enc = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  const d = new Date();
+  const dosTime = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() / 2) & 31);
+  const dosDate = (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+  entries.forEach((e) => {
+    const name = enc.encode(e.name);
+    const data = e.data;
+    const crc = crc32(data);
+    const lh = new Uint8Array(30 + name.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, name.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(name, 30);
+    parts.push(lh, data);
+    const ch = new Uint8Array(46 + name.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, name.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(name, 46);
+    central.push(ch);
+    offset += lh.length + data.length;
+  });
+  let cdSize = 0;
+  central.forEach((c) => { cdSize += c.length; });
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+  return new Blob(parts.concat(central, [eocd]), { type: "application/zip" });
+}
+
+const HEADERS = ["#", "الاسم", "الرقم القومي", "رقم التليفون", "العنوان", "اسم المشرف", "اسم المصرف", "اسم القائم بالتسجيل", "التاريخ", "سبب الزيارة", "وجه البطاقة", "ظهر البطاقة"];
+const COL_WIDTHS = [5, 24, 18, 16, 30, 18, 18, 20, 12, 32, 24, 24];
+
+function colLetter(i){
+  let s = "";
+  let n = i;
+  do { s = String.fromCharCode(65 + (n % 26)) + s; n = Math.floor(n / 26) - 1; } while (n >= 0);
+  return s;
+}
+function cellText(ref, text, style){
+  return '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(text) + "</t></is></c>";
+}
+
+async function buildXlsx(records){
+  const files = [];
+  const media = [];   // {name, bytes}
+  const anchors = []; // drawing anchors
+  const rows = [];
+  /* the «#» column carries the same serial the app shows: oldest record added = 1 */
+  const bySerial = records.slice().sort((a, b) => {
+    const x = String(a.createdAt || ""), y = String(b.createdAt || "");
+    if (x !== y) return x < y ? -1 : 1;
+    return String(a.id) < String(b.id) ? -1 : 1;
+  });
+  const serialOf = new Map();
+  bySerial.forEach((r, i) => serialOf.set(r.id, i + 1));
+
+  // header row
+  rows.push('<row r="1" ht="34" customHeight="1">' +
+    HEADERS.map((h, i) => cellText(colLetter(i) + "1", h, 1)).join("") + "</row>");
+
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    const rowNum = i + 2;
+    const vals = [
+      String(serialOf.get(r.id) || i + 1), r.name || "", r.nationalId || "", r.phone || "", r.address || "",
+      r.supervisorName || "", r.bankName || "", r.registrar || "", r.date || "", r.reason || ""
+    ];
+    rows.push('<row r="' + rowNum + '" ht="128" customHeight="1">' +
+      vals.map((v, c) => cellText(colLetter(c) + rowNum, v, 2)).join("") +
+      cellText("K" + rowNum, "", 2) + cellText("L" + rowNum, "", 2) + "</row>");
+
+    for (const side of ["front", "back"]) {
+      const img = r[side];
+      if (!img || !img.blob) continue;
+      const bytes = new Uint8Array(await img.blob.arrayBuffer());
+      const n = media.length + 1;
+      media.push({ name: "image" + n + ".jpeg", bytes: bytes });
+      const rId = "rId" + n;
+      const boxW = 190, boxH = 118;
+      const iw = img.w || boxW, ih = img.h || boxH;
+      const scale = Math.min(boxW / iw, boxH / ih);
+      const cx = Math.round(iw * scale * EMU);
+      const cy = Math.round(ih * scale * EMU);
+      anchors.push({
+        col: side === "front" ? 10 : 11,
+        row: rowNum - 1,
+        cx: cx,
+        cy: cy,
+        rId: rId,
+        name: (side === "front" ? "وجه " : "ظهر ") + (r.name || "") + " " + (serialOf.get(r.id) || i + 1),
+        id: n
+      });
+    }
+  }
+
+  const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<dimension ref="A1:L' + (records.length + 1) + '"/>' +
+    '<sheetViews><sheetView rightToLeft="1" tabSelected="1" workbookViewId="0">' +
+    '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+    '<sheetFormatPr defaultRowHeight="18"/>' +
+    '<cols>' + COL_WIDTHS.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join("") + "</cols>" +
+    "<sheetData>" + rows.join("") + "</sheetData>" +
+    '<drawing r:id="rId1"/></worksheet>';
+
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2">' +
+    '<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>' +
+    "</fonts>" +
+    '<fills count="3">' +
+    '<fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FF0E5C4A"/><bgColor indexed="64"/></patternFill></fill>' +
+    "</fills>" +
+    '<borders count="2">' +
+    "<border/>" +
+    '<border><left style="thin"><color rgb="FFD5DDD9"/></left><right style="thin"><color rgb="FFD5DDD9"/></right>' +
+    '<top style="thin"><color rgb="FFD5DDD9"/></top><bottom style="thin"><color rgb="FFD5DDD9"/></bottom></border>' +
+    "</borders>" +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="3">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">' +
+    '<alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1">' +
+    '<alignment horizontal="right" vertical="top" wrapText="1" readingOrder="2"/></xf>' +
+    "</cellXfs>" +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+    "</styleSheet>";
+
+  const drawingXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" ' +
+    'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    anchors.map((a) =>
+      "<xdr:oneCellAnchor>" +
+      "<xdr:from><xdr:col>" + a.col + "</xdr:col><xdr:colOff>23813</xdr:colOff><xdr:row>" + a.row + "</xdr:row><xdr:rowOff>23813</xdr:rowOff></xdr:from>" +
+      '<xdr:ext cx="' + a.cx + '" cy="' + a.cy + '"/>' +
+      "<xdr:pic><xdr:nvPicPr>" +
+      '<xdr:cNvPr id="' + a.id + '" name="' + xmlEsc(a.name) + '"/>' +
+      '<xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>' +
+      '<xdr:blipFill><a:blip r:embed="' + a.rId + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+      '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + a.cx + '" cy="' + a.cy + '"/></a:xfrm>' +
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>' +
+      "</xdr:pic><xdr:clientData/></xdr:oneCellAnchor>"
+    ).join("") + "</xdr:wsDr>";
+
+  const drawingRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    anchors.map((a) => '<Relationship Id="' + a.rId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/' + "image" + a.id + '.jpeg"/>').join("") +
+    "</Relationships>";
+
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Default Extension="jpeg" ContentType="image/jpeg"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' +
+    "</Types>";
+
+  const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    "</Relationships>";
+
+  const workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheets><sheet name="سجل البطاقات" sheetId="1" r:id="rId1"/></sheets></workbook>';
+
+  const workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    "</Relationships>";
+
+  const sheetRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>' +
+    "</Relationships>";
+
+  const enc = new TextEncoder();
+  files.push({ name: "[Content_Types].xml", data: enc.encode(contentTypes) });
+  files.push({ name: "_rels/.rels", data: enc.encode(rootRels) });
+  files.push({ name: "xl/workbook.xml", data: enc.encode(workbookXml) });
+  files.push({ name: "xl/_rels/workbook.xml.rels", data: enc.encode(workbookRels) });
+  files.push({ name: "xl/styles.xml", data: enc.encode(stylesXml) });
+  files.push({ name: "xl/worksheets/sheet1.xml", data: enc.encode(sheetXml) });
+  files.push({ name: "xl/worksheets/_rels/sheet1.xml.rels", data: enc.encode(sheetRels) });
+  files.push({ name: "xl/drawings/drawing1.xml", data: enc.encode(drawingXml) });
+  files.push({ name: "xl/drawings/_rels/drawing1.xml.rels", data: enc.encode(drawingRels) });
+  media.forEach((m) => files.push({ name: "xl/media/" + m.name, data: m.bytes }));
+  return zipStore(files);
+}
+
+function safeName(s){
+  return String(s || "record").replace(/[\\/:*?"<>|\n\r\t]+/g, " ").trim().slice(0, 40) || "record";
+}
+
+async function exportXlsx(){
+  if (!state.records.length) { toast("مفيش سجلات تتصدّر"); return; }
+  const btn = $("btnExportXlsx");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "بيجهّز الملف...";
+  try {
+    const blob = await buildXlsx(state.records);
+    downloadBlob(blob, "سجل-البطاقات-" + todayISO() + ".xlsx");
+    toast("تم تنزيل ملف Excel (" + state.records.length + " سجل) — افتحه بـ Excel أو Google Sheets");
+  } catch (e) {
+    toast("التصدير فشل: " + (e && e.message ? e.message : "خطأ غير متوقع"));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+async function exportZip(){
+  if (!state.records.length) { toast("مفيش سجلات تتصدّر"); return; }
+  const btn = $("btnExportZip");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "بيجهّز الملف...";
+  try {
+    const xlsx = await buildXlsx(state.records);
+    const files = [{ name: "سجل-البطاقات.xlsx", data: new Uint8Array(await xlsx.arrayBuffer()) }];
+    const csv = [];
+    csv.push(HEADERS.slice(0, 10).map((h) => '"' + h.replace(/"/g, '""') + '"').join(",") + ',"صورة الوجه","صورة الظهر"');
+    for (let i = 0; i < state.records.length; i++) {
+      const r = state.records[i];
+      const base = (i + 1) + "-" + safeName(r.name);
+      const names = { front: "", back: "" };
+      for (const side of ["front", "back"]) {
+        const img = r[side];
+        if (!img || !img.blob) continue;
+        const fname = base + "-" + (side === "front" ? "وجه" : "ظهر") + ".jpg";
+        names[side] = "صور/" + fname;
+        files.push({ name: "صور/" + fname, data: new Uint8Array(await img.blob.arrayBuffer()) });
+      }
+      const vals = [String(i + 1), r.name, r.nationalId, r.phone, r.address, r.supervisorName, r.bankName, r.registrar, r.date, r.reason];
+      csv.push(vals.map((v) => '"' + String(v || "").replace(/"/g, '""') + '"').join(",") +
+        ',"' + names.front + '","' + names.back + '"');
+    }
+    const csvText = "\ufeff" + csv.join("\r\n");
+    files.push({ name: "سجل-البطاقات.csv", data: new TextEncoder().encode(csvText) });
+    const zip = zipStore(files);
+    downloadBlob(zip, "سجل-البطاقات-" + todayISO() + ".zip");
+    toast("تم تنزيل ZIP: الشيت + مجلد الصور");
+  } catch (e) {
+    toast("التصدير فشل: " + (e && e.message ? e.message : "خطأ غير متوقع"));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* ---------------- backup / restore (single .json file) ---------------- */
+const BACKUP_APP = "id-registry";
+const BACKUP_FORMAT = 1;
+
+function dbClear(){
+  return new Promise((resolve, reject) => {
+    const req = tx("readwrite").clear();
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+function blobToDataURL(blob){
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result));
+    fr.onerror = () => reject(fr.error || new Error("read-failed"));
+    fr.readAsDataURL(blob);
+  });
+}
+async function dataURLToBlob(dataUrl){
+  const res = await fetch(dataUrl);
+  return await res.blob();
+}
+
+async function exportBackup(){
+  if (!state.records.length) { toast("مفيش سجلات تتحفظ"); return; }
+  const btn = $("btnBackup");
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = "بيجهّز...";
+  try {
+    const out = { app: BACKUP_APP, format: BACKUP_FORMAT, exportedAt: new Date().toISOString(), count: state.records.length, records: [] };
+    for (const r of state.records) {
+      const rec = {
+        id: r.id, name: r.name || "", nationalId: r.nationalId || "",
+        phone: r.phone || "", address: r.address || "",
+        supervisorName: r.supervisorName || "", supervisorPhone: r.supervisorPhone || "",
+        bankName: r.bankName || "", bankPhone: r.bankPhone || "",
+        date: r.date || "", registrar: r.registrar || "", reason: r.reason || "",
+        createdAt: r.createdAt || null, updatedAt: r.updatedAt || null,
+        front: null, back: null
+      };
+      for (const side of ["front", "back"]) {
+        const img = r[side];
+        if (img && img.blob) {
+          rec[side] = { mime: img.blob.type || "image/jpeg", w: img.w || null, h: img.h || null, data: await blobToDataURL(img.blob) };
+        }
+      }
+      out.records.push(rec);
+    }
+    const blob = new Blob([JSON.stringify(out)], { type: "application/json" });
+    downloadBlob(blob, "نسخة-احتياطية-" + todayISO() + ".json");
+    toast("تم تنزيل النسخة الاحتياطية (" + state.records.length + " سجل). احفظها على الكمبيوتر أو في Drive.");
+  } catch (e) {
+    toast("النسخة الاحتياطية فشلت: " + (e && e.message ? e.message : "خطأ"));
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
+/* Arabic counting: [one, two, few (3-10), many (11+)] */
+function cnt(n, forms){
+  if (n === 1) return forms[0];
+  if (n === 2) return forms[1];
+  if (n >= 3 && n <= 10) return n + " " + forms[2];
+  return n + " " + forms[3];
+}
+const F_REC = ["سجل واحد", "سجلين", "سجلات", "سجل"];
+const F_IMG = ["صورة واحدة", "صورتين", "صور", "صورة"];
+
+async function readBackupFile(file){
+  let data;
+  try {
+    const text = await file.text();
+    data = JSON.parse(text);
+  } catch (e) {
+    toast("الملف ده مش ملف JSON صالح");
+    return;
+  }
+  if (!data || data.app !== BACKUP_APP || !Array.isArray(data.records)) {
+    toast("الملف ده مش نسخة احتياطية من التطبيق");
+    return;
+  }
+  if (typeof data.format === "number" && data.format > BACKUP_FORMAT) {
+    toast("النسخة دي من إصدار أحدث من التطبيق");
+    return;
+  }
+  const incoming = data.records.filter((r) => r && typeof r === "object" && (r.name || r.phone));
+  if (!incoming.length) { toast("الملف مفيهوش سجلات"); return; }
+  const existing = new Set(state.records.map((r) => r.id));
+  const fresh = incoming.filter((r) => !existing.has(r.id));
+  state.pendingImport = { incoming: incoming, fresh: fresh };
+  const imgs = incoming.reduce((n, r) => n + (r.front ? 1 : 0) + (r.back ? 1 : 0), 0);
+  $("importText").innerHTML =
+    "الملف فيه " + cnt(incoming.length, F_REC) + " و " + cnt(imgs, F_IMG) + "." +
+    (fresh.length === 0
+      ? "<br>كلهم موجودين عندك بالفعل، مفيش حاجة جديدة تتضاف."
+      : (fresh.length === incoming.length
+          ? "<br>كلهم جداد."
+          : "<br>هيتضاف منهم " + cnt(fresh.length, F_REC) + "."));
+  $("btnImportMerge").textContent = "إضافة " + cnt(fresh.length, F_REC);
+  $("btnImportMerge").disabled = fresh.length === 0;
+  $("btnImportReplace").textContent = "استبدال الكل بـ " + cnt(incoming.length, F_REC);
+  $("importPanel").hidden = false;
+}
+
+async function applyImport(mode){
+  const p = state.pendingImport;
+  if (!p) return;
+  const list = mode === "replace" ? p.incoming : p.fresh;
+  $("importPanel").hidden = true;
+  toast("بينقل السجلات...", 8000);
+  let n = 0;
+  try {
+    if (mode === "replace") await dbClear();
+    for (const raw of list) {
+      const rec = {
+        id: raw.id || newId(),
+        name: raw.name || "", nationalId: digitsOnly(raw.nationalId || ""),
+        phone: raw.phone || "", address: raw.address || "",
+        supervisorName: raw.supervisorName || "", supervisorPhone: raw.supervisorPhone || "",
+        bankName: raw.bankName || "", bankPhone: raw.bankPhone || "",
+        date: raw.date || "", registrar: raw.registrar || "", reason: raw.reason || "",
+        createdAt: raw.createdAt || new Date().toISOString(),
+        updatedAt: raw.updatedAt || new Date().toISOString(),
+        front: null, back: null
+      };
+      for (const side of ["front", "back"]) {
+        const im = raw[side];
+        if (im && im.data) {
+          const blob = await dataURLToBlob(im.data);
+          rec[side] = { blob: blob, w: im.w || null, h: im.h || null };
+        }
+      }
+      await dbPut(rec);
+      n++;
+    }
+    state.pendingImport = null;
+    await refresh();
+    toast(mode === "replace" ? "تم استبدال السجلات: " + cnt(n, F_REC) : "تمت إضافة " + cnt(n, F_REC));
+    try { await cloudQueueAll(); } catch (e) { console.error("queue-all", e); }
+  } catch (e) {
+    await refresh();
+    toast("الاستيراد وقف عند " + n + " سجل: " + (e && e.message ? e.message : "خطأ"));
+  }
+}
+
+/* ---------------- events ---------------- */
+function wire(){
+  $("search").addEventListener("input", (e) => { state.query = e.target.value; renderList(); });
+  $("btnAdd").addEventListener("click", () => openForm(null));
+  $("btnCancel").addEventListener("click", () => { show("list"); refresh(); });
+  $("btnSave").addEventListener("click", saveRecord);
+  $("btnBack").addEventListener("click", () => show("list"));
+  $("btnExportXlsx").addEventListener("click", exportXlsx);
+  $("btnExportZip").addEventListener("click", exportZip);
+  $("btnBackup").addEventListener("click", exportBackup);
+  $("btnRestore").addEventListener("click", () => { $("backupFile").click(); });
+  $("backupFile").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) await readBackupFile(f);
+  });
+  $("btnImportCancel").addEventListener("click", () => { state.pendingImport = null; $("importPanel").hidden = true; });
+  $("btnImportMerge").addEventListener("click", () => applyImport("merge"));
+  $("btnImportReplace").addEventListener("click", () => applyImport("replace"));
+
+  document.addEventListener("click", (e) => {
+    const card = e.target.closest(".card");
+    if (card && card.dataset.id) { openDetail(card.dataset.id); return; }
+    const shoot = e.target.closest("[data-shoot]");
+    if (shoot) { $("cam-" + shoot.dataset.shoot).click(); return; }
+    const pick = e.target.closest("[data-pick]");
+    if (pick) { $("gal-" + pick.dataset.pick).click(); return; }
+    const full = e.target.closest("[data-full]");
+    if (full) {
+      $("lightboxImg").src = full.dataset.full;
+      $("lightbox").hidden = false;
+    }
+  });
+  $("lightboxClose").addEventListener("click", () => { $("lightbox").hidden = true; });
+  $("lightbox").addEventListener("click", (e) => { if (e.target.id === "lightbox") $("lightbox").hidden = true; });
+
+  ["front", "back"].forEach((side) => {
+    $("cam-" + side).addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (f) onPick(side, f);
+    });
+    $("gal-" + side).addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (f) onPick(side, f);
+    });
+  });
+
+  $("btnEdit").addEventListener("click", async () => {
+    if (!(await pinGate("اكتب الرقم السري للتعديل"))) return;
+    const r = state.records.find((x) => x.id === state.currentId);
+    if (r) openForm(r);
+  });
+  $("btnDelete").addEventListener("click", async () => {
+    if (!(await pinGate("اكتب الرقم السري للحذف"))) return;
+    $("deleteConfirm").hidden = false;
+  });
+  $("btnDeleteNo").addEventListener("click", () => { $("deleteConfirm").hidden = true; });
+  $("btnDeleteYes").addEventListener("click", async () => {
+    const delId = state.currentId;
+    try {
+      await dbDelete(delId);
+      try { await cloudOnDeleted(delId); } catch (e) { console.error("queue-del", e); }
+      await refresh();
+      show("list");
+      toast("تم حذف السجل");
+    } catch (e) { toast("الحذف فشل"); }
+  });
+  $("f-name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("f-phone").focus(); } });
+}
+
+async function boot(){
+  if (window.__HOSTING__) return;
+  wire();
+  try {
+    state.db = await openDB();
+    await refresh();
+  } catch (e) {
+    state.storageOk = false;
+    const b = $("banner");
+    b.hidden = false;
+    b.className = "banner err";
+    b.textContent = "المتصفح ده مش بيسمح بالتخزين على الجهاز (غالبًا التطبيق مفتوح من ملف أو من جوه إطار). افتح اللينك في تاب عادي من Chrome أو Safari عشان البيانات تتحفظ.";
+    $("btnAdd").disabled = true;
+    $("btnExportXlsx").disabled = true;
+    $("btnExportZip").disabled = true;
+    console.error("storage unavailable", e);
+  }
+  show("list");
+  try { localStorage.setItem("shell.ok", window.__SHELL_ID__ || "net"); } catch (e) {}
+}
+boot();
+
+/* offline shell: only when the app is served over https (or localhost) */
+if ("serviceWorker" in navigator &&
+    (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+<script>
+/* ============================================================
+   cloud module: setup, login, PIN gate, sync engine
+   ============================================================ */
+const CFG_KEY = "idsync.cfg";
+const SES_KEY = "idsync.session";
+const PIN_KEY = "idsync.pin";
+const SYNC_DB = "id-registry-sync";
+const SYNC_VER = 1;
+
+const CLOUD = { cfg: null, session: null, syncing: false, lastSync: 0, pending: 0, err: null, booted: false,
+  serverCount: null, serverIndex: null, storageFull: false, stamp: null, fullSynced: false, lastPullFailed: [], quotaToasted: false };
+
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+/* ---------------- sync database (outbox) ---------------- */
+let sdb = null;
+function openSyncDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(SYNC_DB, SYNC_VER);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains("outbox")) d.createObjectStore("outbox", { keyPath: "key" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function sTx(mode) { return sdb.transaction("outbox", mode).objectStore("outbox"); }
+function outboxPut(item) { return new Promise((res, rej) => { const r = sTx("readwrite").put(item); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); }
+function outboxDel(key) { return new Promise((res, rej) => { const r = sTx("readwrite").delete(key); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); }
+function outboxAll() { return new Promise((res, rej) => { const r = sTx("readonly").getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); }); }
+function outboxClear() { return new Promise((res, rej) => { const r = sTx("readwrite").clear(); r.onsuccess = () => res(); r.onerror = () => rej(r.error); }); }
+
+/* ---------------- http helpers ---------------- */
+function baseUrl() { return (CLOUD.cfg && CLOUD.cfg.url ? CLOUD.cfg.url.replace(/\/+$/, "") : ""); }
+
+async function refreshSession() {
+  if (!CLOUD.session || !CLOUD.session.refresh) throw new Error("no-session");
+  const res = await fetch(baseUrl() + "/auth/v1/token?grant_type=refresh_token", {
+    method: "POST",
+    headers: { "apikey": CLOUD.cfg.anon, "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token: CLOUD.session.refresh })
+  });
+  if (!res.ok) throw new Error("refresh-failed");
+  const j = await res.json();
+  CLOUD.session = { access: j.access_token, refresh: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user.id, email: j.user.email };
+  lsSet(SES_KEY, CLOUD.session);
+  return CLOUD.session;
+}
+
+async function api(path, opts, retry) {
+  if (CLOUD.session && CLOUD.session.expires_at && Date.now() > CLOUD.session.expires_at - 30000) {
+    try { await refreshSession(); } catch (e) {}
+  }
+  const headers = Object.assign({ "apikey": CLOUD.cfg.anon }, opts && opts.headers ? opts.headers : {});
+  if (CLOUD.session) headers["Authorization"] = "Bearer " + CLOUD.session.access;
+  const res = await fetch(baseUrl() + path, Object.assign({}, opts, { headers }));
+  if (res.status === 401 && !retry && CLOUD.session && CLOUD.session.refresh) {
+    await refreshSession();
+    return api(path, opts, true);
+  }
+  return res;
+}
+
+/* ---------------- auth ---------------- */
+async function signIn(email, password) {
+  const res = await fetch(baseUrl() + "/auth/v1/token?grant_type=password", {
+    method: "POST",
+    headers: { "apikey": CLOUD.cfg.anon, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email, password: password })
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error_description || j.msg || "بيانات الدخول غلط");
+  CLOUD.session = { access: j.access_token, refresh: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user.id, email: j.user.email };
+  lsSet(SES_KEY, CLOUD.session);
+  return CLOUD.session;
+}
+
+async function signUp(email, password) {
+  const res = await fetch(baseUrl() + "/auth/v1/signup", {
+    method: "POST",
+    headers: { "apikey": CLOUD.cfg.anon, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email, password: password })
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.msg || j.error_description || "مقدرناش نعمل الحساب");
+  if (!j.access_token) throw new Error("اتعمل الحساب. افتح الإيميل وأكد الحساب، وبعدين سجّل الدخول.");
+  CLOUD.session = { access: j.access_token, refresh: j.refresh_token, expires_at: Date.now() + (j.expires_in || 3600) * 1000, uid: j.user.id, email: j.user.email };
+  lsSet(SES_KEY, CLOUD.session);
+  return CLOUD.session;
+}
+
+async function signOutCloud() {
+  lsDel(SES_KEY); CLOUD.session = null; lsDel(SRV_SES);
+  location.reload();
+}
+
+/* ---------------- mapping ---------------- */
+let noRegistrarColumn = false;
+function rowFromRecord(rec) {
+  const row = {
+    name: rec.name || "", national_id: rec.nationalId || "", phone: rec.phone || "",
+    address: rec.address || "", supervisor_name: rec.supervisorName || "", bank_name: rec.bankName || "",
+    visit_date: rec.date || "", reason: rec.reason || "",
+    front_path: rec.frontPath || null, back_path: rec.backPath || null
+  };
+  if (!noRegistrarColumn) row.registrar_name = rec.registrar || "";
+  return row;
+}
+function fieldsFromRow(row) {
+  return {
+    name: row.name || "", nationalId: row.national_id || "", phone: row.phone || "",
+    address: row.address || "", supervisorName: row.supervisor_name || "", bankName: row.bank_name || "",
+    date: row.visit_date || "", registrar: row.registrar_name || "", reason: row.reason || "",
+    frontPath: row.front_path || null, backPath: row.back_path || null,
+    rev: row.rev || 1, updatedAt: row.updated_at || null
+  };
+}
+
+/* ---------------- photos ---------------- */
+async function uploadPhoto(recId, side, blob) {
+  if (serverMode()) return srvUploadPhoto(recId, side, blob);
+  const uid = CLOUD.session.uid;
+  const path = uid + "/" + recId + "-" + side + ".jpg";
+  const res = await fetch(baseUrl() + "/storage/v1/object/id-photos/" + encodeURI(path), {
+    method: "PUT",
+    headers: {
+      "apikey": CLOUD.cfg.anon, "Authorization": "Bearer " + CLOUD.session.access,
+      "Content-Type": blob.type || "image/jpeg", "x-upsert": "true"
+    },
+    body: blob
+  });
+  if (!res.ok) throw new Error("photo-upload-" + res.status);
+  return path;
+}
+async function downloadPhoto(path) {
+  if (serverMode()) return srvDownloadPhoto(path);
+  const res = await fetch(baseUrl() + "/storage/v1/object/id-photos/" + encodeURI(path), {
+    headers: { "apikey": CLOUD.cfg.anon, "Authorization": "Bearer " + CLOUD.session.access }
+  });
+  if (!res.ok) return null;
+  return await res.blob();
+}
+async function photoBlob(row, side, path) {
+  try {
+    const blob = await downloadPhoto(path);
+    return blob ? { blob: blob, w: null, h: null } : null;
+  } catch (e) { return null; }
+}
+
+/* ---------------- queue hooks (called from the app) ---------------- */
+async function cloudOnSaved(rec, existing) {
+  if (!syncOn()) return;
+  const sameSize = (a, b) => a && b && a.size === b.size;
+  const photos = {
+    front: rec.front && rec.front.blob && !(existing && sameSize(existing.front && existing.front.blob, rec.front.blob)) ? rec.front.blob : null,
+    back: rec.back && rec.back.blob && !(existing && sameSize(existing.back && existing.back.blob, rec.back.blob)) ? rec.back.blob : null
+  };
+  await outboxPut({
+    key: rec.id, kind: "save", ts: Date.now(),
+    record: {
+      id: rec.id, name: rec.name || "", nationalId: rec.nationalId || "", phone: rec.phone || "",
+      address: rec.address || "", supervisorName: rec.supervisorName || "", bankName: rec.bankName || "",
+      date: rec.date || "", registrar: rec.registrar || "", reason: rec.reason || "",
+      rev: rec.rev || 0, frontPath: rec.frontPath || null, backPath: rec.backPath || null
+    },
+    photos: photos
+  });
+  await updatePending(); scheduleSync(400);
+}
+
+async function cloudOnDeleted(id) {
+  if (!syncOn()) return;
+  await outboxPut({ key: id, kind: "delete", ts: Date.now(), record: { id: id }, photos: {} });
+  await updatePending(); scheduleSync(400);
+}
+
+async function cloudQueueAll() {
+  if (!syncOn()) return;
+  const recs = await dbAll();
+  for (const r of recs) await cloudOnSaved(r, null);
+}
+
+/* ---------------- push ---------------- */
+async function adoptServer(row) {
+  const local = (await dbAll()).find((r) => r.id === row.id);
+  const fields = fieldsFromRow(row);
+  if (!local) { await dbPut(Object.assign({ id: row.id, createdAt: row.created_at }, fields)); return; }
+  const next = Object.assign({}, local, fields);
+  await dbPut(next);
+}
+
+async function resolveConflict(id) {
+  const res = await api("/rest/v1/records?id=eq." + encodeURIComponent(id) + "&select=*");
+  const rows = res.ok ? await res.json() : [];
+  const server = rows && rows[0];
+  const local = (await dbAll()).find((r) => r.id === id);
+  if (server && local) {
+    const copyId = newId();
+    const copy = Object.assign({}, local, {
+      id: copyId, name: (local.name || "سجل") + " (نسخة متعارضة)", rev: 0,
+      frontPath: null, backPath: null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    });
+    await dbPut(copy);
+    await cloudOnSaved(copy, null);
+    await adoptServer(server);
+    toast("السجل ده اتعدل من جهاز تاني — اتحفظت نسخة من تعديلك باسم (نسخة متعارضة)", 6000);
+  } else if (server) {
+    await adoptServer(server);
+  }
+}
+
+async function pushSave(it) {
+  if (serverMode()) return srvPushSave(it);
+  const rec = it.record;
+  if (it.photos && it.photos.front) rec.frontPath = await uploadPhoto(rec.id, "front", it.photos.front);
+  if (it.photos && it.photos.back) rec.backPath = await uploadPhoto(rec.id, "back", it.photos.back);
+  const attempt = () => {
+    const row = rowFromRecord(rec);
+    if (!rec.rev) {
+      return api("/rest/v1/records", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Prefer": "return=representation,resolution=ignore-duplicates" },
+        body: JSON.stringify([Object.assign({ id: rec.id }, row)])
+      });
+    }
+    return api("/rest/v1/records?id=eq." + encodeURIComponent(rec.id) + "&rev=eq." + rec.rev, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "Prefer": "return=representation" },
+      body: JSON.stringify(row)
+    });
+  };
+  let res = await attempt();
+  if (!res.ok && !noRegistrarColumn) {
+    /* the project's table may not have the registrar column yet: drop it and retry once */
+    const txt = await res.clone().text().catch(() => "");
+    if (txt.indexOf("registrar_name") >= 0) { noRegistrarColumn = true; res = await attempt(); }
+  }
+  if (!res.ok) throw new Error((rec.rev ? "update-" : "create-") + res.status);
+  const rows = await res.json().catch(() => []);
+  if (rows && rows[0]) await adoptServer(rows[0]);
+  else await resolveConflict(rec.id);
+}
+
+async function pushDelete(it) {
+  if (serverMode()) return srvPushDelete(it);
+  const res = await api("/rest/v1/records?id=eq." + encodeURIComponent(it.record.id), { method: "DELETE" });
+  if (!res.ok) throw new Error("delete-" + res.status);
+}
+
+/* ---------------- pull + merge ---------------- */
+async function pull(incremental) {
+  if (serverMode()) return srvPull({ incremental: !!incremental });
+  const res = await api("/rest/v1/records?select=*&order=updated_at.asc");
+  if (!res.ok) throw new Error("pull-" + res.status);
+  const rows = await res.json();
+  const local = await dbAll();
+  const byId = new Map(local.map((r) => [r.id, r]));
+  const pending = new Set((await outboxAll()).map((i) => i.key));
+  for (const row of rows) {
+    const l = byId.get(row.id);
+    if (!l) {
+      const rec = Object.assign({ id: row.id, createdAt: row.created_at }, fieldsFromRow(row));
+      if (row.front_path) rec.front = await photoBlob(row, "front", row.front_path);
+      if (row.back_path) rec.back = await photoBlob(row, "back", row.back_path);
+      await dbPut(rec);
+    } else if (pending.has(row.id)) {
+      continue; // local edits not pushed yet; the push decides
+    } else if ((row.rev || 0) > (l.rev || 0)) {
+      const rec = Object.assign({}, l, fieldsFromRow(row));
+      if (row.front_path && !(l.front && l.front.blob)) rec.front = await photoBlob(row, "front", row.front_path);
+      if (row.back_path && !(l.back && l.back.blob)) rec.back = await photoBlob(row, "back", row.back_path);
+      await dbPut(rec);
+    }
+  }
+  /* مفيش حذف تلقائي: أي سجل على الجهاز ومش على السيرفر بيفضل مكانه */
+  await refresh();
+}
+
+/* ---------------- flush the queue ---------------- */
+async function flush() {
+  const failed = [];
+  if (!syncOn() || CLOUD.syncing) return failed;
+  CLOUD.syncing = true; CLOUD.err = null; updateChip();
+  try {
+    const items = (await outboxAll()).sort((a, b) => a.ts - b.ts);
+    for (const it of items) {
+      try {
+        await pushSaveOrDelete(it);
+        await outboxDel(it.key);
+        parkDel(it.key);
+      } catch (e) {
+        const t = errText(e);
+        if (isPermanentErr(e)) {
+          /* خطأ دائم (زي 403): مانوقفش الطابور — نرفعه على جنب ونكمل الباقي */
+          parkAdd(it.key, t);
+          try { await outboxDel(it.key); } catch (e2) {}
+          failed.push({ id: it.key, reason: t });
+        } else {
+          if (isQuotaErr(e)) noteQuota();
+          CLOUD.err = t;
+          break;
+        }
+      }
+    }
+    await refresh();
+  } catch (e) {
+    CLOUD.err = errText(e);
+  } finally {
+    CLOUD.syncing = false;
+    CLOUD.lastSync = Date.now();
+    await updatePending();
+    updateChip();
+  }
+  return failed;
+}
+async function pushSaveOrDelete(it) {
+  if (it.kind === "delete") return pushDelete(it);
+  return pushSave(it);
+}
+
+async function syncNow() {
+  if (!syncOn()) return;
+  try {
+    if (serverMode()) {
+      const inc = !!(CLOUD.fullSynced && CLOUD.stamp);
+      await pull(inc);
+      await flush();
+      const n = await srvServerCount();
+      if (typeof n === "number") {
+        CLOUD.serverCount = n;
+        /* فيه فرق بين عدد السيرفر وعدد اللي عندي؟ سحب كامل يصلّح */
+        if (n !== state.records.length) {
+          await pull(false);
+          const n2 = await srvServerCount();
+          if (typeof n2 === "number") CLOUD.serverCount = n2;
+        }
+      }
+    } else {
+      await pull();
+      await flush();
+      await pull();
+    }
+    CLOUD.err = null;
+  } catch (e) {
+    CLOUD.err = errText(e);
+  }
+  await updatePending();
+  updateChip();
+}
+
+let syncTimer = null;
+function scheduleSync(delay) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { syncNow(); }, delay || 1500);
+}
+
+async function updatePending() {
+  try { CLOUD.pending = (await outboxAll()).length; } catch (e) { CLOUD.pending = 0; }
+  return CLOUD.pending;
+}
+
+function updateChip() {
+  const el = document.getElementById("syncChip");
+  if (!el) return;
+  const on = syncOn();
+  if (!on && !(serverMode() && srvCfg())) { el.hidden = true; return; }
+  el.hidden = false;
+  el.className = "syncchip";
+  if (!on) { el.textContent = "مش متصل بالسيرفر"; el.className = "syncchip bad"; return; }
+  const mine = state.records.length;
+  const srv = CLOUD.serverCount;
+  const parts = [];
+  if (typeof srv === "number") parts.push("السيرفر: " + arNum(srv) + " — عندي: " + arNum(mine));
+  if (CLOUD.pending) parts.push(arNum(CLOUD.pending) + " في الانتظار");
+  if (CLOUD.storageFull) parts.push("مساحة امتلت");
+  if (!navigator.onLine) {
+    el.textContent = "أوفلاين" + (parts.length ? " · " + parts.join(" · ") : "");
+    el.className = "syncchip warn";
+    return;
+  }
+  if (CLOUD.syncing) { el.textContent = "بيزامن..."; el.className = "syncchip warn"; return; }
+  const diff = typeof srv === "number" && srv !== mine;
+  if (CLOUD.err && !diff) { el.textContent = parts.length ? parts.join(" · ") : "المزامنة واقفة"; el.className = "syncchip bad"; return; }
+  if (!parts.length) parts.push("متزامن");
+  el.textContent = parts.join(" · ");
+  el.className = (diff || CLOUD.storageFull || CLOUD.err) ? "syncchip bad" : (CLOUD.pending ? "syncchip warn" : "syncchip");
+}
+
+let syncEvery = null;
+function startSync() {
+  if (!syncOn()) return;
+  window.addEventListener("online", () => { updateChip(); syncNow(); });
+  window.addEventListener("offline", () => updateChip());
+  /* الرجوع من الخلفية أو من شاشة مقفولة: مزامنة فورًا */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(); });
+  window.addEventListener("pageshow", () => syncNow());
+  window.addEventListener("focus", () => syncNow());
+  if (document.addEventListener) {
+    document.addEventListener("resume", () => syncNow(), false);
+  }
+  /* كل دقيقة وهي مفتوحة */
+  if (syncEvery) clearInterval(syncEvery);
+  syncEvery = setInterval(() => { if (!document.hidden && navigator.onLine) syncNow(); }, 60000);
+  syncNow();
+}
+
+/* ---------------- ui: chip, screens, pin ---------------- */
+function injectChip() {
+  const bar = document.querySelector(".topbar-in");
+  if (!bar || document.getElementById("syncChip")) return;
+  const chip = document.createElement("span");
+  chip.id = "syncChip";
+  chip.className = "syncchip";
+  chip.textContent = "";
+  chip.hidden = true;
+  chip.title = "اضغط لإعدادات المزامنة";
+  chip.addEventListener("click", () => showAccount());
+  bar.insertBefore(chip, bar.firstChild);
+  const sb = document.getElementById("btnSettings");
+  if (sb && !sb.dataset.wired) { sb.dataset.wired = "1"; sb.addEventListener("click", () => showAccount()); }
+}
+
+function screen(html) {
+  let el = document.getElementById("cloudScreen");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "cloudScreen";
+    el.className = "cloudscreen";
+    document.body.appendChild(el);
+  }
+  el.innerHTML = '<div class="inner">' + html + "</div>";
+  el.hidden = false;
+  return el;
+}
+function closeScreen() {
+  const el = document.getElementById("cloudScreen");
+  if (el) el.hidden = true;
+}
+
+function showWelcome() {
+  screen(
+    '<h2>سجل البطاقات</h2>' +
+    '<p class="hint">التطبيق بيحفظ السجلات على الموبايل. لو عايز السجل يظهر على أكتر من جهاز، اربطه بمشروع Supabase بتاعك.</p>' +
+    '<div class="group"><div class="field"><label>المزامنة</label>' +
+    '<button class="btn btn-primary" id="cwSetup" type="button" style="width:100%;padding:14px">ربط مشروع Supabase</button></div>' +
+    '<button class="btn" id="cwSrv" type="button" style="width:100%;margin-top:8px;padding:12px">ربط بسيرفر خاص (برنامج الإدارة)</button>' +
+    '<button class="btn" id="cwLocal" type="button" style="width:100%;margin-top:8px;padding:12px">استخدام على الجهاز بس</button></div>' +
+    '<p class="hint" style="margin-top:14px">من غير مزامنة، السجلات بتتحفظ على الجهاز ده بس، زي النسخة القديمة.</p>'
+  );
+  document.getElementById("cwSetup").onclick = () => showSetup();
+  document.getElementById("cwSrv").onclick = () => showServer();
+  document.getElementById("cwLocal").onclick = () => {
+    lsSet("idsync.local", true); closeScreen();
+    if (!deviceProfile()) askDeviceProfile(false);
+  };
+}
+
+function showSetup(prefill) {
+  const c = prefill || CLOUD.cfg || {};
+  screen(
+    '<h2>ربط المشروع</h2>' +
+    '<p class="hint">من صفحة مشروعك في Supabase: افتح <code>Settings</code> وبعدها <code>API</code>. انسخ <code>Project URL</code> و<code>anon public</code> بس، وممنوع تحط <code>service_role</code> هنا.</p>' +
+    '<div class="group">' +
+    '<div class="field"><label for="cfUrl">Project URL</label><input id="cfUrl" type="url" dir="ltr" placeholder="https://xxxx.supabase.co" value="' + (c.url || "") + '"></div>' +
+    '<div class="field"><label for="cfKey">anon public key</label><input id="cfKey" type="text" dir="ltr" placeholder="eyJhbGciOi..." value="' + (c.anon || "") + '"></div>' +
+    '<div class="row2"><button class="btn" id="cfCancel" type="button">إلغاء</button><button class="btn btn-primary" id="cfSave" type="button">حفظ واختبار</button></div>' +
+    '<div class="err" id="cfErr" hidden></div>' +
+    '</div>'
+  );
+  document.getElementById("cfCancel").onclick = () => { if (CLOUD.cfg) closeScreen(); else showWelcome(); };
+  document.getElementById("cfSave").onclick = async () => {
+    let url = document.getElementById("cfUrl").value.trim().replace(/\/+$/, "");
+    url = url.replace(/\/(rest|auth)\/v1$/i, "").replace(/\/+$/, "");
+    const anon = document.getElementById("cfKey").value.trim();
+    const err = document.getElementById("cfErr");
+    err.hidden = true;
+    const okUrl = /^https:\/\/[^.\s]+\.[^.\s]+/.test(url) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url);
+    if (!okUrl || anon.length < 8) {
+      err.textContent = "اللينك لازم يبدأ بـ https:// والمفتاح لازم يكون كامل.";
+      err.hidden = false; return;
+    }
+    try {
+      const res = await fetch(url + "/rest/v1/", { headers: { "apikey": anon } });
+      if (res.status >= 500) throw new Error("السيرفر مش راد");
+    } catch (e) {
+      err.textContent = "مش عارفين نوصل للمشروع. راجع اللينك والمفتاح والنت.";
+      err.hidden = false; return;
+    }
+    CLOUD.cfg = { url: url, anon: anon };
+    lsSet(CFG_KEY, CLOUD.cfg);
+    showAuth();
+  };
+}
+
+function showAuth() {
+  screen(
+    '<h2>تسجيل الدخول</h2>' +
+    '<p class="hint">نفس الحساب على كل الأجهزة. لو أول مرة، اعمل حساب بالإيميل والباسورد.</p>' +
+    '<div class="group">' +
+    '<div class="field"><label for="auEmail">الإيميل</label><input id="auEmail" type="email" dir="ltr" autocomplete="username"></div>' +
+    '<div class="field"><label for="auPass">الباسورد</label><input id="auPass" type="password" dir="ltr" autocomplete="current-password"></div>' +
+    '<div class="row2"><button class="btn" id="auSignup" type="button">حساب جديد</button><button class="btn btn-primary" id="auLogin" type="button">دخول</button></div>' +
+    '<div class="err" id="auErr" hidden></div>' +
+    '<button class="btn" id="auCfg" type="button" style="width:100%;margin-top:10px">تغيير المشروع</button>' +
+    '</div>'
+  );
+  const busy = (on) => { document.getElementById("auLogin").disabled = on; document.getElementById("auSignup").disabled = on; };
+  const run = async (fn) => {
+    const email = document.getElementById("auEmail").value.trim();
+    const pass = document.getElementById("auPass").value;
+    const err = document.getElementById("auErr");
+    err.hidden = true;
+    if (!email || pass.length < 6) { err.textContent = "اكتب إيميل وباسورد ٦ حروف على الأقل."; err.hidden = false; return; }
+    busy(true);
+    try {
+      await fn(email, pass);
+      closeScreen();
+      await afterLogin();
+    } catch (e) {
+      err.textContent = String((e && e.message) || e);
+      err.hidden = false;
+    } finally { busy(false); }
+  };
+  document.getElementById("auLogin").onclick = () => run(signIn);
+  document.getElementById("auSignup").onclick = () => run(signUp);
+  document.getElementById("auCfg").onclick = () => showSetup(CLOUD.cfg);
+}
+
+async function afterLogin() {
+  updateChip();
+  await updatePending();
+  const recs = await dbAll();
+  for (const r of recs) if (!r.rev) await cloudOnSaved(r, null);
+  if (!deviceProfile()) await askDeviceProfile(false);
+  if (!lsGet(PIN_KEY)) await askPin("اختر رقم سري للتعديل والحذف", true);
+  await syncNow();
+  startSync();
+}
+
+/* ---------------- اسم المستخدم على الجهاز (لكل حساب) ---------------- */
+function devKey() {
+  const email = activeEmail() ? String(activeEmail()).toLowerCase() : "guest";
+  return "reg.device." + email;
+}
+function deviceProfile() {
+  const d = lsGet(devKey());
+  return d && d.name ? d : null;
+}
+function setDeviceProfile(p) { lsSet(devKey(), p); }
+
+function askDeviceProfile(edit) {
+  return new Promise((resolve) => {
+    const cur = deviceProfile() || { name: "", supervisor: false, supName: "" };
+    screen(
+      '<h2>' + (edit ? "اسمك على الجهاز" : "اسمك إيه؟") + "</h2>" +
+      '<p class="hint">الاسم ده بيتحفظ على الجهاز ده لحسابك، وبيتكتب لوحده في «القائم على التسجيل» مع كل سجل جديد. تقدر تغيّره من هنا في أي وقت.</p>' +
+      '<div class="group">' +
+      '<div class="field"><label for="dvName">اسمك</label><input id="dvName" type="text" autocomplete="off" value="' + esc(cur.name || "") + '" placeholder="اسمك بالكامل"></div>' +
+      '<div class="field"><label>هل انت مشرف؟</label>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+      '<button class="btn" id="dvYes" type="button">أيوة، مشرف</button>' +
+      '<button class="btn" id="dvNo" type="button">لأ</button>' +
+      "</div>" +
+      '<p class="hint" id="dvHint" style="margin-top:6px"></p>' +
+      "</div>" +
+      '<div class="field" id="dvSupWrap" hidden><label for="dvSupName">اسم المشرف</label>' +
+      '<input id="dvSupName" type="text" autocomplete="off" value="' + esc(cur.supName || cur.name || "") + '" placeholder="الاسم اللي هيتكتب في خانة المشرف">' +
+      '<p class="hint">بيتكتب في خانة المشرف لوحده مع كل سجل جديد، وتقدر تعدّله وقت التسجيل.</p></div>' +
+      '<button class="btn btn-primary" id="dvGo" type="button" style="width:100%">حفظ</button>' +
+      '<div class="err" id="dvErr" hidden></div>' +
+      (edit ? '<button class="btn" id="dvBack" type="button" style="width:100%;margin-top:8px">رجوع</button>' : "") +
+      "</div>"
+    );
+    let sup = !!cur.supervisor;
+    const paint = () => {
+      const y = document.getElementById("dvYes"), n = document.getElementById("dvNo");
+      y.style.background = sup ? "var(--brand)" : "var(--card)";
+      y.style.color = sup ? "#fff" : "var(--brand)";
+      n.style.background = sup ? "var(--card)" : "var(--brand)";
+      n.style.color = sup ? "var(--brand)" : "#fff";
+      document.getElementById("dvSupWrap").hidden = !sup;
+      document.getElementById("dvHint").textContent = sup
+        ? "اسم المشرف هيتكتب في خانته لوحده مع كل سجل جديد."
+        : "خانة المشرف هتفضل فاضية، وتقدر تكتب فيها بإيدك لو احتجت.";
+    };
+    paint();
+    document.getElementById("dvYes").onclick = () => { sup = true; paint(); };
+    document.getElementById("dvNo").onclick = () => { sup = false; paint(); };
+    const err = document.getElementById("dvErr");
+    document.getElementById("dvGo").onclick = () => {
+      const name = document.getElementById("dvName").value.trim();
+      const supName = document.getElementById("dvSupName").value.trim();
+      err.hidden = true;
+      if (!name) { err.textContent = "اكتب اسمك الأول."; err.hidden = false; return; }
+      if (sup && !supName) { err.textContent = "اكتب اسم المشرف."; err.hidden = false; return; }
+      const prev = lsGet(devKey()) || {};
+      setDeviceProfile(Object.assign({}, prev, { name: name, supervisor: sup, supName: sup ? supName : "" }));
+      closeScreen();
+      resolve(true);
+      if (edit) showAccount();
+    };
+    const back = document.getElementById("dvBack");
+    if (back) back.onclick = () => { resolve(false); showAccount(); };
+  });
+}
+
+/* آخر اسم مصرف وآخر اسم مشرف اتكتبوا، بيتحفظوا على الجهاز ويتملوا في السجل الجديد */
+function rememberFields(rec) {
+  /* التلاتة بنفس المنطق: آخر قيمة استخدمها بتتحفظ وتتملى بيها السجلات الجديدة */
+  const p = deviceProfile() || { name: "", supervisor: false, supName: "" };
+  let changed = false;
+  const reg = String(rec.registrar || "").trim();
+  const bank = String(rec.bankName || "").trim();
+  const sup = String(rec.supervisorName || "").trim();
+  if (reg && reg !== p.name) { p.name = reg; changed = true; }
+  if (bank && bank !== p.bank) { p.bank = bank; changed = true; }
+  if (sup && sup !== p.sup) { p.sup = sup; changed = true; }
+  if (changed) setDeviceProfile(p);
+}
+
+function askSavedFields() {
+  const p = deviceProfile() || { name: "", supervisor: false, supName: "" };
+  screen(
+    '<h2>الأسماء المحفوظة</h2>' +
+    '<p class="hint">التلاتة بيتحفظوا من آخر سجل حفظته، وبيتملى بيهم كل سجل جديد. لو كتبت قيمة تانية بإيدك وقت التسجيل، هي اللي بتتحفظ وتُستخدم بعد كده.</p>' +
+    '<div class="group">' +
+    '<div class="field"><label for="sfReg">اسم القائم بالتسجيل المحفوظ</label><input id="sfReg" type="text" autocomplete="off" value="' + esc(p.name || "") + '"></div>' +
+    '<div class="field"><label for="sfSup">اسم المشرف المحفوظ</label><input id="sfSup" type="text" autocomplete="off" value="' + esc(p.sup || "") + '"></div>' +
+    '<div class="field"><label for="sfBank">اسم المصرف المحفوظ</label><input id="sfBank" type="text" autocomplete="off" value="' + esc(p.bank || "") + '"></div>' +
+    '<button class="btn btn-primary" id="sfGo" type="button" style="width:100%">حفظ</button>' +
+    '<button class="btn" id="sfClear" type="button" style="width:100%;margin-top:8px">مسح التلاتة</button>' +
+    '<div class="err" id="sfErr" hidden></div>' +
+    '<button class="btn" id="sfBack" type="button" style="width:100%;margin-top:8px">رجوع</button>' +
+    "</div>"
+  );
+  document.getElementById("sfBack").onclick = () => showAccount();
+  document.getElementById("sfGo").onclick = () => {
+    const p2 = deviceProfile() || { name: "", supervisor: false, supName: "" };
+    p2.name = document.getElementById("sfReg").value.trim();
+    p2.sup = document.getElementById("sfSup").value.trim();
+    p2.bank = document.getElementById("sfBank").value.trim();
+    if (!p2.name) p2.name = "";
+    setDeviceProfile(p2);
+    toast("تم الحفظ");
+    showAccount();
+  };
+  document.getElementById("sfClear").onclick = () => {
+    const p2 = deviceProfile() || { name: "", supervisor: false, supName: "" };
+    p2.name = ""; p2.sup = ""; p2.bank = ""; p2.supName = "";
+    setDeviceProfile(p2);
+    document.getElementById("sfReg").value = "";
+    document.getElementById("sfSup").value = "";
+    document.getElementById("sfBank").value = "";
+    toast("تم المسح");
+  };
+}
+
+/* أي كتابة بإيد المستخدم بتقفل الخانة على أي ملء تلقائي بعدها */
+function lockFieldsOnType() {
+  ["f-registrar", "f-sup-name", "f-bank-name"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.guard === "1") return;
+    el.dataset.guard = "1";
+    el.addEventListener("input", () => { el.dataset.touched = "1"; });
+  });
+}
+
+/* ---------------- تحديث النسخة من جوه التطبيق ---------------- */
+function shellRead(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+function shellWhen(s) { try { return new Date(s.ts).toLocaleString("ar-EG"); } catch (e) { return ""; } }
+
+function shellStore(html, name) {
+  const id = "sh" + Date.now().toString(36);
+  const pre = '<script>window.__SHELL_ID__="' + id + '";setTimeout(function(){try{if(localStorage.getItem("shell.ok")!=="' + id + '"){localStorage.removeItem("shell.cur");top.location.reload();}}catch(e){}},9000);<' + '/script>';
+  let out = html;
+  const m = /<head[^>]*>/i.exec(out);
+  if (m) { const j = out.indexOf(">", m.index) + 1; out = out.slice(0, j) + pre + out.slice(j); }
+  else out = pre + out;
+  const cur = localStorage.getItem("shell.cur");
+  if (cur) localStorage.setItem("shell.prev", cur);
+  localStorage.setItem("shell.cur", JSON.stringify({ id: id, ts: Date.now(), size: out.length, name: name || "", html: out }));
+  return id;
+}
+
+function showAppUpdate() {
+  const cur = shellRead("shell.cur"), prev = shellRead("shell.prev");
+  screen(
+    '<h2>تحديث النسخة</h2>' +
+    '<p class="hint">اختار ملف index.html الجديد اللي جالك، والبرنامج يحفظه على الجهاز ويشتغل بيه من غير ما ترفع حاجة على النت. السجلات والصور والإعدادات مش بتتأثر.</p>' +
+    '<div class="group">' +
+    '<p class="hint">النسخة الحالية: <b>' + (cur ? "محفوظة بتاريخ " + esc(shellWhen(cur)) : "الأصلية من الموقع") + '</b></p>' +
+    '<button class="btn btn-primary" id="upPick" type="button" style="width:100%">اختيار ملف النسخة الجديدة</button>' +
+    '<input class="sr" id="upFile" type="file" accept=".html,text/html">' +
+    '<div class="err" id="upErr" hidden></div>' +
+    '<div id="upReady" hidden>' +
+    '<p class="hint" style="margin-top:10px"><b>النسخة الجديدة جاهزة — اقفل التطبيق وافتحه.</b></p>' +
+    '<button class="btn btn-primary" id="upApply" type="button" style="width:100%">طبّق الآن</button>' +
+    '</div>' +
+    '<button class="btn" id="upPrev" type="button" style="width:100%;margin-top:8px"' + (cur || prev ? "" : " disabled") + '>رجوع للنسخة السابقة</button>' +
+    '<button class="btn" id="upBack" type="button" style="width:100%;margin-top:8px">رجوع</button>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:12px">لو النسخة الجديدة مشتغلتش، البرنامج بيرجع لوحده للنسخة اللي قبلها.</p>'
+  );
+  const err = document.getElementById("upErr");
+  document.getElementById("upBack").onclick = () => showAccount();
+  document.getElementById("upPick").onclick = () => document.getElementById("upFile").click();
+  document.getElementById("upFile").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    err.hidden = true;
+    if (f.size > 3.5 * 1024 * 1024) { err.textContent = "الملف كبير أكتر من اللازم."; err.hidden = false; return; }
+    const rd = new FileReader();
+    rd.onload = () => {
+      const html = String(rd.result || "");
+      const ok = /<html[\s>]/i.test(html) && html.indexOf('id="btnAdd"') >= 0 && html.indexOf("function saveRecord") >= 0;
+      if (!ok) { err.textContent = "الملف ده مش نسخة سجل البطاقات (مفيش السكريبت بتاع التطبيق)."; err.hidden = false; return; }
+      try {
+        shellStore(html, f.name);
+        document.getElementById("upReady").hidden = false;
+        toast("النسخة الجديدة اتحفظت على الجهاز");
+      } catch (e2) {
+        err.textContent = "مقدرناش نحفظ النسخة على الجهاز (مساحة التخزين ممكن تكون قليلة).";
+        err.hidden = false;
+      }
+    };
+    rd.readAsText(f);
+  });
+  const ap = document.getElementById("upApply");
+  if (ap) ap.onclick = () => { try { top.location.reload(); } catch (e) { location.reload(); } };
+  document.getElementById("upPrev").onclick = () => {
+    const p = localStorage.getItem("shell.prev");
+    if (p) { localStorage.setItem("shell.cur", p); localStorage.removeItem("shell.prev"); }
+    else { localStorage.removeItem("shell.cur"); }
+    try { top.location.reload(); } catch (e) { location.reload(); }
+  };
+}
+
+function showAccount() {
+  const email = activeEmail();
+  screen(
+    '<h2>المزامنة</h2>' +
+    '<p class="hint">' + (email ? "الحساب: <code>" + email.replace(/[<>&]/g, "") + "</code>" : "مش مسجل دخول.") + '</p>' +
+    '<div class="group">' +
+    '<p class="hint">اسمك على الجهاز: <b>' + esc((deviceProfile() || {}).name || "—") + ((deviceProfile() || {}).supervisor ? " (مشرف)" : "") + "</b></p>" +
+    '<button class="btn" id="acDev" type="button" style="width:100%">تغيير اسمك على الجهاز</button>' +
+    '<button class="btn" id="acSaved" type="button" style="width:100%;margin-top:8px">الأسماء المحفوظة (القائم بالتسجيل / المشرف / المصرف)</button>' +
+    '<button class="btn" id="acSrv" type="button" style="width:100%;margin-top:8px">' + (serverMode() ? "وضع السيرفر: متصل — إعدادات" : "إعداد وضع السيرفر") + '</button>' +
+    '<button class="btn" id="acSync" type="button" style="width:100%;margin-top:8px">مزامنة الآن</button>' +
+    (serverMode() ? "" : '<button class="btn" id="acPin" type="button" style="width:100%;margin-top:8px">تغيير الرقم السري</button>') +
+    '<button class="btn" id="acUpd" type="button" style="width:100%;margin-top:8px">تحديث النسخة</button>' +
+    '<button class="btn" id="acOut" type="button" style="width:100%;margin-top:8px">تسجيل الخروج</button>' +
+    '<button class="btn btn-primary" id="acClose" type="button" style="width:100%;margin-top:8px">رجوع</button>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:12px">لو سجلت الخروج، السجلات بتفضل على الجهاز، والمزامنة بتقف.</p>'
+  );
+  document.getElementById("acClose").onclick = closeScreen;
+  document.getElementById("acDev").onclick = () => askDeviceProfile(true);
+  document.getElementById("acSaved").onclick = () => askSavedFields();
+  document.getElementById("acSrv").onclick = () => showServer();
+  document.getElementById("acSync").onclick = async () => { closeScreen(); await syncNow(); toast("تمت المزامنة"); };
+  const pinBtn = document.getElementById("acPin");
+  if (pinBtn) pinBtn.onclick = async () => { closeScreen(); await askPin("اختر رقم سري جديد", true); };
+  document.getElementById("acUpd").onclick = () => showAppUpdate();
+  document.getElementById("acOut").onclick = () => { if (confirm("تسجيل الخروج؟")) signOutCloud(); };
+}
+
+/* ---------------- pin ---------------- */
+function simpleHash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(16) + "-" + s.length;
+}
+async function hashPin(pin, salt) {
+  const txt = salt + ":" + pin;
+  if (window.crypto && crypto.subtle) {
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(txt));
+    return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return simpleHash(txt);
+}
+function pinSet() { return !!lsGet(PIN_KEY); }
+
+async function askPin(title, create) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement("div");
+    wrap.className = "pinwrap";
+    wrap.innerHTML =
+      '<div class="pincard"><h3>' + title + '</h3>' +
+      '<p>' + (create ? "٤ أرقام على الأقل. هيتطلب قبل أي تعديل أو حذف." : "اكتب الرقم السري.") + '</p>' +
+      '<input id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="12">' +
+      (create ? '<input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="12" style="margin-top:8px" placeholder="تأكيد">' : "") +
+      '<div class="err" id="pinErr" hidden></div>' +
+      '<div class="row2"><button class="btn" id="pinNo" type="button">إلغاء</button><button class="btn btn-primary" id="pinOk" type="button">تأكيد</button></div></div>';
+    document.body.appendChild(wrap);
+    const done = (v) => { wrap.remove(); resolve(v); };
+    const err = wrap.querySelector("#pinErr");
+    wrap.querySelector("#pinNo").onclick = () => done(false);
+    wrap.querySelector("#pinOk").onclick = async () => {
+      const p1 = wrap.querySelector("#pin1").value.trim();
+      const p2 = create ? wrap.querySelector("#pin2").value.trim() : p1;
+      if (p1.length < 4) { err.textContent = "الرقم قصير."; err.hidden = false; return; }
+      if (create && p1 !== p2) { err.textContent = "الرقمين مش زي بعض."; err.hidden = false; return; }
+      if (create) {
+        const salt = Math.random().toString(36).slice(2);
+        lsSet(PIN_KEY, { salt: salt, hash: await hashPin(p1, salt) });
+        toast("تم حفظ الرقم السري");
+        done(true);
+        return;
+      }
+      const stored = lsGet(PIN_KEY);
+      const h = await hashPin(p1, stored.salt);
+      if (h !== stored.hash) { err.textContent = "الرقم غلط."; err.hidden = false; wrap.querySelector("#pin1").value = ""; return; }
+      done(true);
+    };
+    setTimeout(() => wrap.querySelector("#pin1").focus(), 50);
+  });
+}
+
+async function pinGate(label) {
+  if (serverMode()) return true;   // وضع السيرفر: دخول بإيميل وباسورد بس، مفيش رقم سري
+  if (!syncOn()) return true;      // local mode keeps the old behaviour
+  if (!pinSet()) return await askPin("اختر رقم سري للتعديل والحذف", true);
+  return await askPin(label || "اكتب الرقم السري", false);
+}
+
+
+/* ============================================================
+   وضع السيرفر الخاص: يحفظ على سيرفر برنامج الإدارة بدل Supabase
+   ============================================================ */
+const SRV_KEY = "idsync.server";          // { url, email } — محلي على الجهاز
+const SRV_SES = "idsync.server.session";  // { token, email, uid }
+const MODE_KEY = "idsync.mode";           // "server" | (فاضي = Supabase)
+
+function srvCfg() { return lsGet(SRV_KEY); }
+function srvSes() { return lsGet(SRV_SES); }
+function serverMode() { return lsGet(MODE_KEY) === "server"; }
+function syncOn() { return serverMode() ? !!(srvCfg() && srvSes()) : !!(CLOUD.cfg && CLOUD.session); }
+function activeEmail() {
+  if (serverMode()) {
+    const s = srvSes() || {}, c = srvCfg() || {};
+    return s.email || c.email || "";
+  }
+  return (CLOUD.session && CLOUD.session.email) || "";
+}
+function srvBase() { const c = srvCfg(); return c && c.url ? String(c.url).replace(/\/+$/, "") : ""; }
+/* بصمة السيرفر: بنعرف بيها السجلات اللي جاية من أنهي سيرفر بالظبط */
+function srvStamp() {
+  return String(srvBase() || "").toLowerCase().replace(/^https?:\/\//, "").replace(/[^a-z0-9.]/g, "");
+}
+function markSrv(rec) { return Object.assign({}, rec, { srv: 1, srvId: srvStamp() }); }
+function srvUrlOf(v) {
+  let u = String(v || "").trim().replace(/\/+$/, "");
+  if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "http://" + u;
+  return u;
+}
+
+async function srvFetch(path, opts) {
+  const o = Object.assign({}, opts || {});
+  const h = Object.assign({}, o.headers || {});
+  const s = srvSes();
+  if (s && s.token) h["Authorization"] = "Bearer " + s.token;
+  o.headers = h;
+  const res = await fetch(srvBase() + path, o);
+  if (res.status === 401) srvSessionLost();
+  return res;
+}
+
+/* التوكن انتهى أو اتلغى: نطلب الباسورد بس والإيميل متملي */
+function srvSessionLost() {
+  try { lsDel(SRV_SES); } catch (e) {}
+  CLOUD.err = "الجلسة خلصت";
+  updateChip();
+  if (!document.getElementById("lgPass")) showServerLogin("الجلسة خلصت. اكتب الباسورد بس وهتدخل تاني.");
+}
+
+function srvSeedProfile(ses) {
+  if (deviceProfile()) return;
+  const name = (ses && (ses.name || ses.email)) || "";
+  if (!name) return;
+  setDeviceProfile({ name: name, supervisor: false, supName: "", bank: "", sup: "" });
+}
+
+/* شاشة دخول مختصرة: إيميل (متملي) + باسورد */
+function showServerLogin(msg) {
+  const c = srvCfg() || {};
+  screen(
+    '<h2>الدخول على السيرفر</h2>' +
+    '<p class="hint">' + esc(msg || "اكتب الباسورد بس. الإيميل محفوظ من آخر مرة، والبرنامج هيفضل داخل لوحده بعد كده.") + '</p>' +
+    '<div class="group">' +
+    '<div class="field"><label>السيرفر</label><div class="hint" dir="ltr"><code>' + esc(c.url || "—") + '</code></div></div>' +
+    '<div class="field"><label for="lgEmail">الإيميل</label><input id="lgEmail" type="email" dir="ltr" autocomplete="username" value="' + esc(c.email || "") + '"></div>' +
+    '<div class="field"><label for="lgPass">الباسورد</label><input id="lgPass" type="password" dir="ltr" autocomplete="current-password"></div>' +
+    '<button class="btn btn-primary" id="lgGo" type="button" style="width:100%">دخول</button>' +
+    '<div class="err" id="lgErr" hidden></div>' +
+    '<button class="btn" id="lgCfg" type="button" style="width:100%;margin-top:8px">تغيير السيرفر</button>' +
+    '</div>'
+  );
+  const err = document.getElementById("lgErr");
+  document.getElementById("lgCfg").onclick = () => showServer();
+  document.getElementById("lgGo").onclick = async () => {
+    err.hidden = true;
+    const email = document.getElementById("lgEmail").value.trim();
+    const pass = document.getElementById("lgPass").value;
+    if (!email || !pass) { err.textContent = "اكتب الإيميل والباسورد."; err.hidden = false; return; }
+    const btn = document.getElementById("lgGo");
+    btn.disabled = true; btn.textContent = "بيدخل...";
+    try {
+      const ses = await srvLogin(c.url, email, pass);
+      lsSet(SRV_SES, ses);
+      lsSet(SRV_KEY, { url: c.url, email: email });
+      CLOUD.err = null;
+      srvSeedProfile(ses);
+      updateChip();
+      closeScreen();
+      toast("أهلاً بيك");
+      await syncNow();
+      startSync();
+    } catch (e) {
+      err.textContent = String((e && e.message) || e);
+      err.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = "دخول"; }
+  };
+}
+
+async function srvLogin(url, email, pass) {
+  const res = await fetch(srvUrlOf(url) + "/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: String(email || "").trim(), password: String(pass || "") })
+  });
+  const j = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new Error("الإيميل أو الباسورد غلط");
+  if (res.status === 403) throw new Error(j.error || "الحساب متوقف");
+  if (res.status === 409) throw new Error("السيرفر لسه مافيهوش حساب. افتح السيرفر الأول واعمل حساب المدير.");
+  if (!res.ok || !j.token) throw new Error(j.error || "مش عارفين نسجل دخول على السيرفر");
+  const u = j.user || {};
+  return { token: j.token, email: u.email || email, uid: u.id || "", name: u.name || "", role: u.role || "" };
+}
+
+/* ---- photos on the server ---- */
+async function srvUploadPhoto(recId, side, blob) {
+  const res = await srvFetch("/api/photos/" + encodeURIComponent(recId) + "/" + side, {
+    method: "POST",
+    headers: { "Content-Type": (blob && blob.type) || "image/jpeg" },
+    body: blob
+  });
+  if (!res.ok) throw new Error("photo-upload-" + res.status);
+  const j = await res.json().catch(() => ({}));
+  return (j && j.path) || (recId + "-" + side + ".jpg");
+}
+async function srvDownloadPhoto(path) {
+  const m = /^(.+)-(front|back)\.jpg$/.exec(String(path || ""));
+  if (!m) return null;
+  const res = await srvFetch("/api/photos/" + encodeURIComponent(m[1]) + "/" + m[2]);
+  if (!res.ok) return null;
+  return await res.blob();
+}
+async function srvPhotoBlob(id, side) {
+  try {
+    const b = await srvDownloadPhoto(id + "-" + side + ".jpg");
+    return b ? { blob: b, w: null, h: null } : null;
+  } catch (e) { return null; }
+}
+
+/* ---- push / pull against the server ---- */
+async function srvConflict(id, row) {
+  const local = (await dbAll()).find((r) => r.id === id);
+  if (local) {
+    const copy = Object.assign({}, local, {
+      id: newId(), name: (local.name || "سجل") + " (نسخة متعارضة)", rev: 0, srv: 0,
+      frontPath: null, backPath: null,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+    });
+    await dbPut(copy);
+    await cloudOnSaved(copy, null);
+    toast("السجل ده اتعدل من جهاز تاني — اتحفظت نسخة من تعديلك باسم (نسخة متعارضة)", 6000);
+  }
+  if (row) {
+    await adoptServer(row);
+    const cur = (await dbAll()).find((r) => r.id === row.id);
+    if (cur && (!cur.srv || cur.srvId !== srvStamp())) await dbPut(markSrv(cur));
+  }
+}
+
+async function srvPushSave(it) {
+  const rec = it.record;
+  if (it.photos && it.photos.front) rec.frontPath = await srvUploadPhoto(rec.id, "front", it.photos.front);
+  if (it.photos && it.photos.back) rec.backPath = await srvUploadPhoto(rec.id, "back", it.photos.back);
+  const row = rowFromRecord(rec);
+  const post = () => srvFetch("/api/records", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ record: Object.assign({ id: rec.id }, row) })
+  });
+  const patch = () => srvFetch("/api/records/" + encodeURIComponent(rec.id), {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rev: rec.rev || 0, record: row })
+  });
+  let res = rec.rev ? await patch() : await post();
+  if (res.status === 404 && rec.rev) res = await post();
+  if (res.status === 409) {
+    const j = await res.clone().json().catch(() => ({}));
+    if (j && j.conflict) { await srvConflict(rec.id, j.record); return; }
+    res = await patch();
+    if (res.status === 409) {
+      const j2 = await res.clone().json().catch(() => ({}));
+      if (j2 && j2.conflict) { await srvConflict(rec.id, j2.record); return; }
+    }
+  }
+  if (!res.ok) throw new Error("server-save-" + res.status);
+  const j3 = await res.json().catch(() => ({}));
+  if (j3 && j3.record) {
+    await adoptServer(j3.record);
+    const cur = (await dbAll()).find((r) => r.id === rec.id);
+    if (cur && (!cur.srv || cur.srvId !== srvStamp())) await dbPut(markSrv(cur));
+  }
+}
+
+async function srvPushDelete(it) {
+  const id = it.record.id;
+  const list = await srvFetch("/api/records");
+  if (!list.ok) throw new Error("server-delete-" + list.status);
+  const j = await list.json().catch(() => ({}));
+  const found = ((j && j.records) || []).find((r) => r.id === id);
+  if (!found) return;
+  const res = await srvFetch("/api/records/" + encodeURIComponent(id) + "?rev=" + encodeURIComponent(found.rev), { method: "DELETE" });
+  if (res.status === 404) return;
+  if (res.status === 403) throw new Error("الحساب اللي على السيرفر مش مدير، فمش مسموح له يحذف");
+  if (!res.ok) throw new Error("server-delete-" + res.status);
+}
+
+/* ---- سجلات موقوفة (أخطاء دائمة) + حالة التخزين + العدّاد ---- */
+const PARK_KEY = "idsync.parked";
+function parkedAll(){ const a = lsGet(PARK_KEY); return Array.isArray(a) ? a : []; }
+function parkedSave(a){ try { lsSet(PARK_KEY, a.slice(-300)); } catch (e) {} }
+function parkAdd(id, reason){
+  const a = parkedAll().filter((x) => x.id !== id);
+  a.push({ id: String(id || ""), reason: String(reason || "").slice(0, 140), ts: Date.now() });
+  parkedSave(a);
+}
+function parkDel(id){ const a = parkedAll(); const b = a.filter((x) => x.id !== id); if (b.length !== a.length) parkedSave(b); }
+function parkClear(){ parkedSave([]); }
+function errText(e){ return String((e && (e.message || (e.error && e.error.message))) || e || "").slice(0, 160); }
+function isQuotaErr(e){ return /quota|storage|space|المساحة|مساحة|تخزين/i.test(errText(e)); }
+function isPermanentErr(e){
+  const t = errText(e);
+  if (/-4\d\d$/.test(t)) return true;
+  return /مش مدير|غير مسموح|مش مسموح|403|400|422/.test(t) && !/401/.test(t);
+}
+function noteQuota(){
+  CLOUD.storageFull = true;
+  if (!CLOUD.quotaToasted) {
+    CLOUD.quotaToasted = true;
+    toast("مساحة الفون امتلت — نضّف صور قديمة. باقي السجلات هتكمل لوحدها.", 6500);
+  }
+}
+function conflictCopies(){ return state.records.filter((r) => String(r.name || "").indexOf("(نسخة متعارضة)") >= 0).length; }
+
+async function srvServerCount() {
+  try {
+    const res = await srvFetch("/api/records?count=1");
+    if (!res.ok) return null;
+    const j = await res.json().catch(() => ({}));
+    return typeof j.count === "number" ? j.count : null;
+  } catch (e) { return null; }
+}
+
+async function srvPull(opts) {
+  opts = opts || {};
+  const attempts = Math.max(1, opts.retry || 1);
+  const incremental = !!(opts.incremental && CLOUD.stamp);
+  const res = await srvFetch("/api/records" + (incremental ? "?since=" + encodeURIComponent(CLOUD.stamp) : ""));
+  if (!res.ok) throw new Error("pull-" + res.status);
+  const j = await res.json().catch(() => ({}));
+  const rows = (j && j.records) || [];
+  if (typeof j.count === "number" && !incremental) CLOUD.serverCount = j.count;
+  else if (!incremental) CLOUD.serverCount = rows.length;
+  if (!incremental) CLOUD.serverIndex = rows.map((r) => ({ id: r.id, name: r.name || "", nid: r.national_id || "" }));
+  const local = await dbAll();
+  const byId = new Map(local.map((r) => [r.id, r]));
+  const pending = new Set((await outboxAll()).map((i) => i.key));
+  const parkedIds = new Set(parkedAll().map((x) => x.id));
+  const failed = [];
+  let imported = 0, updated = 0;
+  const apply = async (row) => {
+    const l = byId.get(row.id);
+    if (!l) {
+      const rec = markSrv(Object.assign({ id: row.id, createdAt: row.created_at }, fieldsFromRow(row)));
+      if (row.front_path) rec.front = await srvPhotoBlob(row.id, "front");
+      if (row.back_path) rec.back = await srvPhotoBlob(row.id, "back");
+      await dbPut(rec);
+      imported++;
+      return;
+    }
+    if (pending.has(row.id)) return;
+    if ((row.rev || 0) > (l.rev || 0)) {
+      const rec = markSrv(Object.assign({}, l, fieldsFromRow(row)));
+      if (row.front_path && !(l.front && l.front.blob)) rec.front = await srvPhotoBlob(row.id, "front");
+      if (row.back_path && !(l.back && l.back.blob)) rec.back = await srvPhotoBlob(row.id, "back");
+      await dbPut(rec);
+      updated++;
+      return;
+    }
+    if (!l.srv) { await dbPut(markSrv(l)); updated++; }
+  };
+  for (const row of rows) {
+    if (parkedIds.has(row.id) && !opts.retryParked) continue;   /* موقوف لحد المزامنة الكاملة */
+    let ok = false, lastErr = null;
+    for (let a = 0; a < attempts && !ok; a++) {
+      try { await apply(row); ok = true; }
+      catch (e) {
+        lastErr = e;
+        if (isQuotaErr(e)) noteQuota();
+        if (a + 1 < attempts) await new Promise((r) => setTimeout(r, 250));
+      }
+    }
+    if (ok) parkDel(row.id);
+    else {
+      const t = errText(lastErr);
+      failed.push({ id: row.id, name: row.name || "", nid: row.national_id || "", reason: t });
+      parkAdd(row.id, t);
+    }
+  }
+  /* مسح اللي اتشال من السيرفر — بس لو السحب كامل ومفيش سجل فشل */
+  /* مفيش أي حذف: السجلات اللي على الجهاز ومش على السيرفر بتفضل زي ما هي وبتظهر في العدّاد */
+  if (!incremental) {
+    const serverIds = new Set(rows.map((r) => r.id));
+    CLOUD.localOnly = local.filter((r) => !serverIds.has(r.id)).map((r) => ({ id: r.id, name: r.name || "", nid: r.nationalId || "" }));
+  }
+  if (rows.length) {
+    const last = rows[rows.length - 1];
+    if (last && last.updated_at) CLOUD.stamp = last.updated_at;
+  }
+  if (!incremental) CLOUD.fullSynced = true;
+  CLOUD.lastPullFailed = failed;
+  await refresh();
+  return { total: CLOUD.serverCount || rows.length, imported: imported, updated: updated, failed: failed };
+}
+
+/* ---- migration: كل اللي على الجهاز يترفع مرة واحدة ---- */
+async function srvMigrate() {
+  const recs = await dbAll();
+  let n = 0;
+  for (const r of recs) {
+    if (!r.srv) { await cloudOnSaved(r, null); n++; }
+  }
+  return n;
+}
+
+async function srvPendingInfo() {
+  let items = 0, photos = 0;
+  try {
+    const all = await outboxAll();
+    items = all.length;
+    photos = all.filter((i) => i.photos && (i.photos.front || i.photos.back)).length;
+  } catch (e) {}
+  return { items: items, photos: photos };
+}
+
+function fmtAgo(ts) {
+  if (!ts) return "—";
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (s < 60) return "دلوقتي";
+  if (s < 3600) return "من " + Math.round(s / 60) + " دقيقة";
+  if (s < 86400) return "من " + Math.round(s / 3600) + " ساعة";
+  return "من " + Math.round(s / 86400) + " يوم";
+}
+
+function clockOf(ts) {
+  if (!ts) return "—";
+  const d = new Date(ts);
+  const p = (n) => String(n).padStart(2, "0");
+  const t = p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  const today = new Date();
+  const sameDay = d.getDate() === today.getDate() && d.getMonth() === today.getMonth() && d.getFullYear() === today.getFullYear();
+  return t + (sameDay ? "" : " (" + p(d.getDate()) + "/" + p(d.getMonth() + 1) + ")");
+}
+function modeLabel() {
+  if (serverMode()) return "وضع السيرفر";
+  if (CLOUD.cfg && CLOUD.session) return "Supabase";
+  if (lsGet("idsync.local")) return "على الجهاز بس (مفيش مزامنة)";
+  return "مش متظبط";
+}
+/* سطر التشخيص: بالحرف — العنوان المستخدم + عدد السيرفر + عدد الجهاز + وقت آخر مزامنة */
+function srvDiagHtml() {
+  const url = serverMode() ? (srvBase() || "—") : "—";
+  const srv = (typeof CLOUD.serverCount === "number") ? arNum(CLOUD.serverCount) : "—";
+  const mine = arNum(state.records.length);
+  const d = (typeof CLOUD.serverCount === "number") ? CLOUD.serverCount - state.records.length : null;
+  const diff = d === null ? "" : (d === 0 ? " · مطابق ✓" : (d > 0 ? " · ناقص " + arNum(d) : " · زيادة " + arNum(-d)));
+  const foreign = state.records.filter((r) => r.srv && r.srvId && r.srvId !== srvStamp()).length;
+  return '<div style="border:1px dashed rgba(0,0,0,.25);border-radius:10px;padding:10px;margin-top:10px;line-height:1.9;font-size:13px">' +
+    "<b>تشخيص</b><br>" +
+    "الوضع: <b>" + esc(modeLabel()) + "</b><br>" +
+    'عنوان السيرفر المستخدم: <code dir="ltr">' + esc(url) + "</code><br>" +
+    "عدد السيرفر: <b>" + srv + "</b> · عدد الجهاز: <b>" + mine + "</b>" + diff + "<br>" +
+    "آخر مزامنة: <b>" + esc(clockOf(CLOUD.lastSync)) + "</b>" +
+    (foreign ? "<br>سجلات من سيرفر تاني: " + arNum(foreign) : "") +
+    "</div>";
+}
+
+async function srvStatusHtml() {
+  const cfg = srvCfg(), ses = srvSes();
+  const connected = !!(cfg && ses);
+  const line = connected ? (CLOUD.err ? "متصل، بس آخر مزامنة فشلت" : "متصل بالسيرفر ✓") : "مش متصل";
+  const pend = await srvPendingInfo();
+  const mine = state.records.length;
+  const srv = (typeof CLOUD.serverCount === "number") ? CLOUD.serverCount : null;
+  const diff = srv === null ? null : srv - mine;
+  const diffTxt = diff === null ? "لسه مفيش سحب" : (diff === 0 ? "مطابق ✓" : (diff > 0 ? "ناقص عندك " + arNum(diff) : "زيادة عندك " + arNum(-diff)));
+  const color = diff === 0 ? "#0a7d4f" : "#b3261e";
+  let html = srvDiagHtml() + "الحالة: <b>" + line + "</b><br>" +
+    "منهم نسخ متعارضة: " + arNum(conflictCopies()) + "<br>" +
+    "آخر مزامنة: " + (CLOUD.lastSync ? fmtAgo(CLOUD.lastSync) : "—") + "<br>" +
+    "في الانتظار: " + arNum(pend.items) + " سجل" + (pend.photos ? " · " + arNum(pend.photos) + " صورة" : "");
+  const pk = parkedAll().length;
+  const lo = (CLOUD.localOnly || []).length;
+  if (lo) html += "<br>محفوظة عندك ومش على السيرفر: " + arNum(lo);
+  if (pk) html += "<br>موقوفة محتاجة تدخل: " + arNum(pk);
+  if (CLOUD.storageFull) html += '<br><b style="color:#b3261e">مساحة الفون امتلت — نضّف صور قديمة.</b>';
+  return html;
+}
+
+/* مزامنة كاملة: ترفع المعلّق، تسحب كل السجلات (3 محاولات للسجل)، وتقول الفرق بالاسم والرقم */
+async function srvFullSync() {
+  const out = document.getElementById("fsReport");
+  const btn = document.getElementById("srvFull");
+  const say = (t) => { if (out) { out.hidden = false; out.innerHTML = t; } };
+  if (!syncOn()) { say("اتصل بالسيرفر الأول."); return; }
+  if (btn) { btn.disabled = true; btn.textContent = "بيزامن..."; }
+  try {
+    say("١) بيرفع اللي على الجهاز ومش على السيرفر...");
+    const recs = await dbAll();
+    let queued = 0;
+    /* بنرفع بس اللي عمره ما اترفع. أي سجل كان على السيرفر ومش موجود دلوقتي بيفضل على الجهاز زي ما هو */
+    for (const r of recs) { if (!r.srv) { try { await cloudOnSaved(r, null); queued++; } catch (e) {} } }
+    const pushFail = (await flush()) || [];
+    say("٢) بيسحب كل السجلات من السيرفر (٣ محاولات للسجل)...");
+    const r1 = await srvPull({ retry: 3, retryParked: true });
+    const local = await dbAll();
+    const localIds = new Set(local.map((r) => r.id));
+    const idx = CLOUD.serverIndex || [];
+    const missing = idx.filter((x) => !localIds.has(x.id));
+    const idxIds = new Set(idx.map((x) => x.id));
+    const extra = local.filter((r) => !idxIds.has(r.id)).map((r) => ({ id: r.id, name: r.name || "", nid: r.nationalId || "" }));
+    const srvN = (typeof CLOUD.serverCount === "number") ? CLOUD.serverCount : r1.total;
+    const mine = local.length;
+    const nm = (x) => esc(x.name || "بدون اسم") + (x.nid ? ' <span class="num">' + esc(x.nid) + "</span>" : "");
+    const list = (arr, f) => arr.slice(0, 25).map(f).join("<br>") + (arr.length > 25 ? "<br>و" + arNum(arr.length - 25) + " غيرهم" : "");
+    const pk = parkedAll();
+    let html = "<b>السيرفر: " + arNum(srvN) + " — عندي: " + arNum(mine) + "</b> " +
+      (srvN === mine ? '<span style="color:#0a7d4f">مطابق ✓</span>' : '<span style="color:#b3261e">لسه فيه فرق</span>') + "<br>" +
+      "اتسحب: " + arNum(r1.imported) + " جديد · " + arNum(r1.updated) + " اتحدّث" +
+      (queued ? " · اترفع: " + arNum(queued) : "");
+    if (missing.length) html += "<br><br><b>ناقص عندك (" + arNum(missing.length) + "):</b><br>" + list(missing, nm);
+    if (extra.length) html += "<br><br><b>محفوظة عندك ومش على السيرفر (" + arNum(extra.length) + ") — مش هتتمسح:</b><br>" + list(extra, nm);
+    if (pk.length) html += "<br><br><b>موقوفة (" + arNum(pk.length) + "):</b><br>" + list(pk, (x) => esc(x.id) + ' <span class="num">' + esc(x.reason || "") + "</span>");
+    if (pushFail.length) html += "<br><br><b>السيرفر رفضها (" + arNum(pushFail.length) + "):</b><br>" + list(pushFail, (x) => esc(x.reason || ""));
+    if (!missing.length && !extra.length && !pk.length) html += "<br><br>كل حاجة متطابقة — مفيش ناقص.";
+    say(html);
+    await srvRefreshStatus();
+    updateChip();
+  } catch (e) {
+    say("المزامنة الكاملة وقفت: " + esc(errText(e)));
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "مزامنة كاملة"; }
+  }
+}
+
+async function srvRefreshStatus() {
+  const el = document.getElementById("srvStat");
+  if (!el) return;
+  try { el.innerHTML = await srvStatusHtml(); } catch (e) {}
+}
+
+function showServer() {
+  const c = srvCfg() || {};
+  const connected = !!(srvCfg() && srvSes());
+  screen(
+    '<h2>وضع السيرفر الخاص</h2>' +
+    '<p class="hint">بيخلي البرنامج يحفظ السجلات والصور على السيرفر بتاعك (برنامج الإدارة) بدل Supabase. السجلات بتفضل على الجهاز كمان، ولو السيرفر مش متاح البرنامج بيكمل شغل ويزامن أول ما يرجع.</p>' +
+    '<div class="group">' +
+    '<div class="field"><label for="srvUrl">عنوان السيرفر</label><input id="srvUrl" type="text" dir="ltr" placeholder="http://192.168.1.50:8081" value="' + esc(c.url || "") + '"></div>' +
+    '<div class="field"><label for="srvEmail">الإيميل</label><input id="srvEmail" type="email" dir="ltr" autocomplete="username" value="' + esc(c.email || "") + '"></div>' +
+    '<div class="field"><label for="srvPass">الباسورد</label><input id="srvPass" type="password" dir="ltr" autocomplete="current-password" placeholder="' + (connected ? "سيبه فاضي لو مش عايز تغيّره" : "") + '"></div>' +
+    '<button class="btn btn-primary" id="srvGo" type="button" style="width:100%">اتصال واختبار</button>' +
+    '<div class="err" id="srvErr" hidden></div>' +
+    '<div class="hint" id="srvStat" style="margin-top:12px;line-height:1.9">…</div>' +
+    '<button class="btn" id="srvSync" type="button" style="width:100%;margin-top:8px">مزامنة الآن</button>' +
+    '<button class="btn btn-primary" id="srvFull" type="button" style="width:100%;margin-top:8px">مزامنة كاملة</button>' +
+    '<div class="hint" id="fsReport" hidden style="margin-top:10px;line-height:1.9"></div>' +
+    '<button class="btn" id="srvOut" type="button" style="width:100%;margin-top:8px">تسجيل الخروج / تبديل الحساب</button>' +
+    '<button class="btn" id="srvBack" type="button" style="width:100%;margin-top:8px">رجوع لـ Supabase</button>' +
+    '<div class="banner err" id="srvBackConfirm" hidden style="margin-top:10px">' +
+    '<div style="margin-bottom:8px">ترجع لـ Supabase؟ البرنامج هيسيب وضع السيرفر ويرجع يزامن على Supabase. السجلات اللي على الجهاز مش هتتمسح.</div>' +
+    '<div style="display:flex;gap:8px"><button class="btn" id="srvBackNo" type="button" style="flex:1">إلغاء</button>' +
+    '<button class="btn btn-danger" id="srvBackYes" type="button" style="flex:1">أيوة، ارجع لـ Supabase</button></div></div>' +
+    '<button class="btn" id="srvClose" type="button" style="width:100%;margin-top:8px">رجوع</button>' +
+    '</div>' +
+    '<p class="hint" style="margin-top:12px">ملحوظة: لو البرنامج مفتوح من لينك <b>https</b> (زي GitHub Pages) والسيرفر بتاعك <b>http</b>، المتصفح ممكن يمنع الاتصال. ساعتها افتح البرنامج من السيرفر نفسه أو من لينك http.</p>'
+  );
+  srvRefreshStatus();
+  const err = document.getElementById("srvErr");
+  const busy = (on) => { const b = document.getElementById("srvGo"); b.disabled = on; b.textContent = on ? "بيتصل..." : "اتصال واختبار"; };
+
+  document.getElementById("srvClose").onclick = closeScreen;
+  document.getElementById("srvOut").onclick = () => {
+    lsDel(SRV_SES);
+    CLOUD.err = null;
+    updateChip();
+    showServerLogin("تم الخروج. اكتب باسورد الحساب اللي عايز تدخل بيه.");
+  };
+  document.getElementById("srvSync").onclick = async () => {
+    if (!syncOn()) { err.textContent = "اتصل بالسيرفر الأول."; err.hidden = false; return; }
+    await syncNow(); srvRefreshStatus(); toast("تمت المزامنة");
+  };
+  document.getElementById("srvFull").onclick = () => srvFullSync();
+  document.getElementById("srvBack").onclick = () => { document.getElementById("srvBackConfirm").hidden = false; };
+  document.getElementById("srvBackNo").onclick = () => { document.getElementById("srvBackConfirm").hidden = true; };
+  document.getElementById("srvBackYes").onclick = () => {
+    lsSet(MODE_KEY, "supabase"); lsDel(SRV_SES);
+    if (!CLOUD.cfg) lsSet("idsync.local", true);   // مفيش Supabase متظبط: يفضل شغال محلي بدون ما يسأل تاني
+    CLOUD.err = null; updateChip();
+    location.reload();
+  };
+  document.getElementById("srvGo").onclick = async () => {
+    err.hidden = true;
+    const url = srvUrlOf(document.getElementById("srvUrl").value);
+    const email = document.getElementById("srvEmail").value.trim();
+    const pass = document.getElementById("srvPass").value;
+    if (!url) { err.textContent = "اكتب عنوان السيرفر."; err.hidden = false; return; }
+    if (!email) { err.textContent = "اكتب الإيميل."; err.hidden = false; return; }
+    busy(true);
+    try {
+      /* 1) السيرفر موجود؟ */
+      let health;
+      try {
+        health = await fetch(url + "/api/health");
+      } catch (e) {
+        throw new Error("مش لاقيين السيرفر على العنوان ده. اتأكد إن السيرفر شغال والموبايل على نفس الشبكة. لو البرنامج مفتوح من لينك https (GitHub Pages) والسيرفر بتاعك http، المتصفح ممكن يمنع الاتصال — افتح البرنامج من لينك http بدل كده.");
+      }
+      const hj = await health.json().catch(() => ({}));
+      if (!health.ok || !hj || hj.app !== "id-registry") throw new Error("العنوان ده مش سيرفر سجل البطاقات.");
+
+      /* 2) دخول (أو استخدام التوكن الموجود) */
+      let ses = null;
+      if (!pass && srvSes() && srvCfg() && srvCfg().url === url) {
+        lsSet(SRV_KEY, { url: url, email: email });
+        const me = await srvFetch("/api/me");
+        if (me.ok) ses = srvSes();
+      }
+      if (!ses) {
+        if (!pass) throw new Error("اكتب الباسورد عشان نتصل أول مرة.");
+        ses = await srvLogin(url, email, pass);
+      }
+
+      /* 3) الحفظ + الترحيل مرة واحدة */
+      lsSet(SRV_KEY, { url: url, email: email });
+      lsSet(SRV_SES, ses);
+      lsSet(MODE_KEY, "server");
+      lsDel("idsync.local");
+      CLOUD.err = null;
+      updateChip();
+      srvSeedProfile(ses);
+      const moved = await srvMigrate();
+      await syncNow();
+      await srvRefreshStatus();
+      document.getElementById("srvPass").value = "";
+      toast(moved ? "تم الاتصال — اترفع " + moved + " سجل على السيرفر" : "تم الاتصال بالسيرفر");
+      startSync();
+      setTimeout(() => { const el = document.getElementById("cloudScreen"); if (el && el.querySelector("#srvStat")) el.hidden = true; }, 1600);
+      if (ses.role && ses.role !== "manager") toast("الحساب ده مش مدير على السيرفر — التعديل والحذف مش هيتزامنوا", 7000);
+    } catch (e) {
+      err.textContent = String((e && e.message) || e);
+      err.hidden = false;
+    } finally { busy(false); }
+  };
+}
+
+/* ---------------- boot ---------------- */
+async function cloudBoot() {
+  if (window.__HOSTING__) return;
+  try { sdb = await openSyncDB(); } catch (e) { return; }
+  CLOUD.cfg = lsGet(CFG_KEY);
+  CLOUD.session = lsGet(SES_KEY);
+  injectChip();
+  if (serverMode()) {
+    if (!srvCfg()) { showServer(); updateChip(); return; }
+    if (!srvSes()) { showServerLogin(); updateChip(); return; }
+    srvSeedProfile(srvSes());
+    await updatePending();
+    updateChip();
+    startSync();
+    return;
+  }
+  if (!CLOUD.cfg) { if (!lsGet("idsync.local")) showWelcome(); updateChip(); return; }
+  if (!CLOUD.session) { showAuth(); return; }
+  await updatePending();
+  updateChip();
+  startSync();
+  if (!pinSet()) await askPin("اختر رقم سري للتعديل والحذف", true);
+}
+
+cloudBoot();
+try { lockFieldsOnType(); } catch (e) {}
+</script>
+
+<script>
+/* ============================================================
+   duplicate-name warning + share sheet
+   ============================================================ */
+function normName(v) {
+  return String(v == null ? "" : v)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/ة/g, "ه")
+    .replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function dupFind(name, exceptId) {
+  const n = normName(name);
+  if (!n) return [];
+  return state.records.filter((r) => r.id !== exceptId && normName(r.name) === n);
+}
+
+function dupLine(r) {
+  const bits = [];
+  if (r.date) bits.push("بتاريخ " + fmtDate(r.date));
+  if (r.phone) bits.push("تليفون " + r.phone);
+  if (r.nationalId) bits.push("رقم قومي ينتهي بـ " + String(r.nationalId).slice(-4));
+  return bits.join(" · ");
+}
+
+function dupClear() {
+  const el = document.getElementById("dupNote");
+  if (el) { el.hidden = true; el.innerHTML = ""; }
+}
+
+function dupCheck() {
+  const el = document.getElementById("dupNote");
+  if (!el) return;
+  const dups = dupFind($("f-name").value, state.editingId);
+  if (!dups.length) { dupClear(); return; }
+  const r = dups[0];
+  el.innerHTML =
+    "<b>الاسم ده مسجل قبل كده.</b> " + esc(dupLine(r) || "") +
+    (dups.length > 1 ? " (و" + dups.length + " سجلات بنفس الاسم)" : "") +
+    '<br>ممكن تكمل عادي لو شخص تاني بنفس الاسم، أو تشوف السجل الموجود الأول.' +
+    '<div><button class="peek" type="button" id="dupPeek">عرض السجل الموجود</button></div>';
+  el.hidden = false;
+  const b = document.getElementById("dupPeek");
+  if (b) b.onclick = () => showPeek(r.id);
+}
+
+function dupAfterSave(rec, existing) {
+  const dups = dupFind(rec.name, rec.id);
+  if (!dups.length) return;
+  showPeek(dups[0].id, "اتحفظ برضه. الاسم ده موجود في سجل تاني:");
+}
+
+function showPeek(id, headline) {
+  const r = state.records.find((x) => x.id === id);
+  if (!r) return;
+  const rows = [
+    ["الاسم", esc(r.name || "—")],
+    ["الرقم القومي", r.nationalId ? '<span class="num">' + esc(r.nationalId) + "</span>" : "—"],
+    ["التليفون", r.phone ? '<span class="num">' + esc(r.phone) + "</span>" : "—"],
+    ["المصرف", esc(r.bankName || "—")],
+    ["المشرف", esc(r.supervisorName || "—")],
+    ["التاريخ", '<span class="num">' + esc(fmtDate(r.date)) + "</span>"]
+  ];
+  const wrap = document.createElement("div");
+  wrap.className = "peekwrap";
+  wrap.innerHTML =
+    '<div class="peekcard"><h3>السجل الموجود</h3>' +
+    '<div class="warn">' + esc(headline || "الاسم ده مسجل قبل كده.") + "</div>" +
+    '<div class="dl">' + rows.map((x) => '<div class="row"><div class="k">' + x[0] + '</div><div class="v">' + x[1] + "</div></div>").join("") + "</div>" +
+    '<div class="shots">' +
+    ["front", "back"].map((side) => {
+      const img = r[side];
+      return '<div class="shotcard"><div>' + (side === "front" ? "وجه البطاقة" : "ظهر البطاقة") + "</div>" +
+        (img && img.blob ? '<img alt="" src="' + urlFor(img.blob) + '">' : '<div class="none">مفيش صورة</div>') + "</div>";
+    }).join("") + "</div>" +
+    '<div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">' +
+    '<button class="btn" id="peekClose" type="button">تمام</button>' +
+    '<button class="btn btn-ghost" id="peekOpen" type="button">افتح السجل</button></div></div>';
+  document.body.appendChild(wrap);
+  wrap.querySelector("#peekClose").onclick = () => wrap.remove();
+  wrap.querySelector("#peekOpen").onclick = () => {
+    wrap.remove();
+    show("list");
+    openDetail(r.id);
+  };
+}
+
+/* ---------------- share / save (with the name stamped on a copy) ---------------- */
+const STAMP_FONT = '"SF Arabic","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,Arial,sans-serif';
+
+function stampFileName(rec, side) {
+  const label = side === "front" ? "وجه-البطاقة" : "ظهر-البطاقة";
+  return label + (rec.name ? "-" + safeName(rec.name) : "") + ".jpg";
+}
+
+/* draw a green caption strip under a copy of the photo; the stored photo is untouched */
+async function stampPhoto(rec, side) {
+  const img = rec[side];
+  const name = String(rec.name || "").trim();
+  if (!name) return new File([img.blob], stampFileName(rec, side), { type: img.blob.type || "image/jpeg" });
+  const date = String(rec.date || "").trim().replace(/^(\d{4})-(\d{2})-(\d{2})$/, (m, y, mo, d) => String(+d) + "/" + String(+mo) + "/" + y);
+  const src = await loadBitmap(img.blob);
+  const w0 = src.width || src.naturalWidth;
+  const h0 = src.height || src.naturalHeight;
+  if (!w0 || !h0) throw new Error("image-empty");
+  const scale = Math.min(1, 1400 / Math.max(w0, h0));
+  const w = Math.max(1, Math.round(w0 * scale));
+  const h = Math.max(1, Math.round(h0 * scale));
+  const nameSize = Math.max(20, Math.round(w * 0.052));
+  const dateSize = Math.max(15, Math.round(nameSize * 0.66));
+  const pad = Math.round(nameSize * 0.62);
+  const gap = Math.round(nameSize * 0.2);
+  const stripH = Math.round(pad * 2 + nameSize * 1.0 + (date ? dateSize * 1.05 + gap : 0));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h + stripH;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(src, 0, 0, w, h);
+  if (src.close) { try { src.close(); } catch (e) {} }
+  ctx.fillStyle = "#0e5c4a";
+  ctx.fillRect(0, h, w, stripH);
+  ctx.direction = "rtl";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const cx = w / 2;
+  const maxW = w - pad * 2;
+  let y = h + pad + nameSize * 0.5;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 " + nameSize + "px " + STAMP_FONT;
+  ctx.fillText(name, cx, y, maxW);
+  if (date) {
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    ctx.font = "500 " + dateSize + "px " + STAMP_FONT;
+    ctx.fillText(date, cx, y + nameSize * 0.55 + gap + dateSize * 0.55, maxW);
+  }
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+  if (!blob) throw new Error("image-encode-failed");
+  return new File([blob], stampFileName(rec, side), { type: "image/jpeg" });
+}
+
+const stampCache = new Map();
+function photoFile(rec, side) {
+  const img = rec[side];
+  if (!img || !img.blob) return Promise.resolve(null);
+  const key = [rec.id, side, rec.name || "", rec.date || "", img.blob.size || 0, img.blob.type || ""].join("|");
+  if (!stampCache.has(key)) {
+    if (stampCache.size > 12) { const first = stampCache.keys().next().value; stampCache.delete(first); }
+    stampCache.set(key, stampPhoto(rec, side).catch(() => null));
+  }
+  return stampCache.get(key);
+}
+
+async function sharePhotos(sides) {
+  const rec = state.records.find((x) => x.id === state.currentId);
+  if (!rec) return;
+  const files = (await Promise.all(sides.map((s) => photoFile(rec, s)))).filter(Boolean);
+  if (!files.length) { toast("مفيش صور في السجل ده"); return; }
+  const title = rec.name || "بطاقة";
+  if (navigator.canShare && navigator.canShare({ files: files }) && navigator.share) {
+    try {
+      await navigator.share({ files: files, title: title });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+  files.forEach((f, i) => setTimeout(() => downloadBlob(f, f.name), i * 500));
+  toast(files.length > 1 ? "الصورتين نزلوا على الجهاز" : "الصورة نزلت على الجهاز", 4200);
+}
+
+async function savePhotos(sides) {
+  const rec = state.records.find((x) => x.id === state.currentId);
+  if (!rec) return;
+  const files = (await Promise.all(sides.map((s) => photoFile(rec, s)))).filter(Boolean);
+  if (!files.length) { toast("مفيش صور في السجل ده"); return; }
+  files.forEach((f, i) => setTimeout(() => downloadBlob(f, f.name), i * 600));
+  toast(files.length > 1
+    ? "الصورتين اتحفظوا في مجلد التنزيلات (Downloads) على الفون"
+    : "الصورة اتحفظت في مجلد التنزيلات (Downloads) على الفون", 5000);
+}
+
+/* ---------------- photo editor: rotate, crop, light ---------------- */
+const ed = { side: null, bmp: null, rot: 0, bright: 0, contrast: 0, crop: null, scale: 1, dw: 0, dh: 0, ox: 0, oy: 0, drag: null };
+
+function edOpen(side) {
+  const d = state.draft[side];
+  if (!d || !d.blob) return;
+  ed.side = side; ed.rot = 0; ed.bright = 0; ed.contrast = 0; ed.crop = null; ed.bmp = null;
+  $("edTitle").textContent = side === "front" ? "تعديل وجه البطاقة" : "تعديل ظهر البطاقة";
+  $("edBright").value = 0; $("edContrast").value = 0;
+  $("editScreen").hidden = false;
+  document.body.style.overflow = "hidden";
+  loadBitmap(d.blob).then((bmp) => { ed.bmp = bmp; edLayout(); }).catch(() => { edClose(); toast("مقدرناش نفتح الصورة"); });
+}
+function edClose() {
+  $("editScreen").hidden = true;
+  document.body.style.overflow = "";
+  ed.bmp = null; ed.drag = null;
+}
+function edFilter() {
+  const b = 1 + ed.bright / 100, c = 1 + ed.contrast / 100;
+  return "brightness(" + b + ") contrast(" + c + ")";
+}
+function edLayout() {
+  const stage = $("edStage"), canvas = $("edCanvas");
+  if (!ed.bmp) return;
+  const bmp = ed.bmp;
+  const rw = ed.rot % 180 === 0 ? bmp.width : bmp.height;
+  const rh = ed.rot % 180 === 0 ? bmp.height : bmp.width;
+  const availW = Math.max(120, stage.clientWidth - 4);
+  const availH = Math.max(120, stage.clientHeight - 4);
+  const scale = Math.min(availW / rw, availH / rh);
+  const dw = Math.max(1, Math.round(rw * scale)), dh = Math.max(1, Math.round(rh * scale));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(dw * dpr); canvas.height = Math.round(dh * dpr);
+  canvas.style.width = dw + "px"; canvas.style.height = dh + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, dw, dh);
+  ctx.save();
+  ctx.translate(dw / 2, dh / 2);
+  ctx.rotate(ed.rot * Math.PI / 180);
+  const drawW = ed.rot % 180 === 0 ? dw : dh;
+  const drawH = ed.rot % 180 === 0 ? dh : dw;
+  try { ctx.filter = edFilter(); } catch (e) {}
+  ctx.drawImage(bmp, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
+  ed.dw = dw; ed.dh = dh; ed.scale = scale;
+  ed.ox = Math.round((stage.clientWidth - dw) / 2);
+  ed.oy = Math.round((stage.clientHeight - dh) / 2);
+  canvas.style.left = ed.ox + "px"; canvas.style.top = ed.oy + "px";
+  if (!ed.crop) ed.crop = { x: 0, y: 0, w: dw, h: dh };
+  edPaintCrop();
+}
+function edPaintCrop() {
+  const el = $("edCrop");
+  el.style.left = (ed.ox + ed.crop.x) + "px";
+  el.style.top = (ed.oy + ed.crop.y) + "px";
+  el.style.width = ed.crop.w + "px";
+  el.style.height = ed.crop.h + "px";
+}
+function edDown(e) {
+  if (!ed.bmp) return;
+  const h = e.target.closest(".h");
+  ed.drag = { h: h ? h.dataset.h : "move", x: e.clientX, y: e.clientY, c: Object.assign({}, ed.crop) };
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+  e.preventDefault();
+}
+function edMove(e) {
+  if (!ed.drag) return;
+  const MIN = 60;
+  const dx = e.clientX - ed.drag.x, dy = e.clientY - ed.drag.y, c = ed.drag.c;
+  let { x, y, w, h } = c;
+  if (ed.drag.h === "move") {
+    x = Math.max(0, Math.min(ed.dw - c.w, c.x + dx));
+    y = Math.max(0, Math.min(ed.dh - c.h, c.y + dy));
+  } else {
+    let l = c.x, t = c.y, r = c.x + c.w, b = c.y + c.h;
+    if (ed.drag.h.indexOf("l") >= 0) l = Math.max(0, Math.min(r - MIN, c.x + dx));
+    if (ed.drag.h.indexOf("r") >= 0) r = Math.min(ed.dw, Math.max(l + MIN, c.x + c.w + dx));
+    if (ed.drag.h.indexOf("t") >= 0) t = Math.max(0, Math.min(b - MIN, c.y + dy));
+    if (ed.drag.h.indexOf("b") >= 0) b = Math.min(ed.dh, Math.max(t + MIN, c.y + c.h + dy));
+    x = l; y = t; w = r - l; h = b - t;
+  }
+  ed.crop = { x: x, y: y, w: w, h: h };
+  edPaintCrop();
+  e.preventDefault();
+}
+function edUp() { ed.drag = null; }
+
+async function edDone() {
+  const bmp = ed.bmp, side = ed.side, d = state.draft[side];
+  if (!bmp || !d) { edClose(); return; }
+  const s = ed.scale || 1;
+  const sx = Math.max(0, Math.round(ed.crop.x / s));
+  const sy = Math.max(0, Math.round(ed.crop.y / s));
+  const sw = Math.max(1, Math.round(ed.crop.w / s));
+  const sh = Math.max(1, Math.round(ed.crop.h / s));
+  const rw = ed.rot % 180 === 0 ? bmp.width : bmp.height;
+  const rh = ed.rot % 180 === 0 ? bmp.height : bmp.width;
+  const rotC = document.createElement("canvas");
+  rotC.width = rw; rotC.height = rh;
+  const rc = rotC.getContext("2d");
+  rc.translate(rw / 2, rh / 2);
+  rc.rotate(ed.rot * Math.PI / 180);
+  rc.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  const outScale = Math.min(1, 1400 / Math.max(sw, sh));
+  const ow = Math.max(1, Math.round(sw * outScale)), oh = Math.max(1, Math.round(sh * outScale));
+  const oc = document.createElement("canvas");
+  oc.width = ow; oc.height = oh;
+  const ctx = oc.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, ow, oh);
+  ctx.drawImage(rotC, sx, sy, sw, sh, 0, 0, ow, oh);
+  if (ed.bright || ed.contrast) {
+    try {
+      const data = ctx.getImageData(0, 0, ow, oh);
+      const px = data.data;
+      const br = ed.bright * 2.55;
+      const cc = ed.contrast * 2.55;
+      const f = (259 * (cc + 255)) / (255 * (259 - cc));
+      for (let i = 0; i < px.length; i += 4) {
+        px[i] = Math.max(0, Math.min(255, f * (px[i] - 128) + 128 + br));
+        px[i + 1] = Math.max(0, Math.min(255, f * (px[i + 1] - 128) + 128 + br));
+        px[i + 2] = Math.max(0, Math.min(255, f * (px[i + 2] - 128) + 128 + br));
+      }
+      ctx.putImageData(data, 0, 0);
+    } catch (e) {}
+  }
+  const blob = await new Promise((resolve) => oc.toBlob(resolve, "image/jpeg", 0.85));
+  if (!blob) { toast("مقدرناش نحفظ التعديل"); return; }
+  if (d.url) { try { URL.revokeObjectURL(d.url); } catch (e) {} }
+  state.draft[side] = { blob: blob, w: ow, h: oh, url: URL.createObjectURL(blob) };
+  paintTile(side);
+  edClose();
+  toast("تم تعديل الصورة");
+}
+function edRetake() {
+  const side = ed.side;
+  edClose();
+  const inp = $("cam-" + side);
+  if (inp) { inp.value = ""; inp.click(); }
+}
+function wireEditor() {
+  $("edCancel").onclick = () => { edClose(); toast("الصورة زي ما هي", 2000); };
+  $("edDone").onclick = () => { edDone().catch(() => toast("مقدرناش نحفظ التعديل")); };
+  $("edRetake").onclick = edRetake;
+  $("edRotate").onclick = () => { if (!ed.bmp) return; ed.rot = (ed.rot + 90) % 360; ed.crop = null; edLayout(); };
+  $("edReset").onclick = () => { if (!ed.bmp) return; ed.rot = 0; ed.bright = 0; ed.contrast = 0; ed.crop = null; $("edBright").value = 0; $("edContrast").value = 0; edLayout(); };
+  $("edBright").oninput = () => { ed.bright = +$("edBright").value; if (ed.bmp) edLayout(); };
+  $("edContrast").oninput = () => { ed.contrast = +$("edContrast").value; if (ed.bmp) edLayout(); };
+  const cropEl = $("edCrop");
+  cropEl.addEventListener("pointerdown", edDown);
+  cropEl.addEventListener("pointermove", edMove);
+  cropEl.addEventListener("pointerup", edUp);
+  cropEl.addEventListener("pointercancel", edUp);
+  window.addEventListener("resize", () => { if (ed.bmp && !$("editScreen").hidden) { ed.crop = null; edLayout(); } });
+}
+wireEditor();
+
+
+
+function wireDupShare() {
+  const nameEl = document.getElementById("f-name");
+  if (nameEl) nameEl.addEventListener("input", () => { try { dupCheck(); } catch (e) {} });
+  const s2 = document.getElementById("shareBoth");
+  const v2 = document.getElementById("saveBoth");
+  if (s2) s2.onclick = () => sharePhotos(["front", "back"]);
+  if (v2) v2.onclick = () => savePhotos(["front", "back"]);
+}
+wireDupShare();
+
+/* keep the share buttons honest about which photos exist */
+const _openDetail = openDetail;
+openDetail = function (id) {
+  _openDetail(id);
+  const rec = state.records.find((x) => x.id === id);
+  const bar = document.getElementById("shareBar");
+  if (!rec || !bar) return;
+  const hasF = !!(rec.front && rec.front.blob);
+  const hasB = !!(rec.back && rec.back.blob);
+  const set = (el, on) => { if (el) { el.disabled = !on; el.style.opacity = on ? "1" : ".45"; } };
+  const any = hasF || hasB;
+  set(document.getElementById("shareBoth"), any);
+  set(document.getElementById("saveBoth"), any);
+  bar.hidden = !any;
+  /* build the stamped copies now so share/save open instantly on tap */
+  if (hasF) photoFile(rec, "front");
+  if (hasB) photoFile(rec, "back");
+};
+</script>
+</body>
+</html>
